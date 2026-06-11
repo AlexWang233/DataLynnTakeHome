@@ -47,7 +47,7 @@ tests/
 ```
 
 The exact structure may evolve, but keep module boundaries clear:
-- Ingestion reads and normalizes scripts.
+- Ingestion reads and normalizes `.md`, `.txt`, and text-based `.pdf` scripts.
 - Planning creates validated course plans.
 - Slides render visuals.
 - TTS creates narration audio.

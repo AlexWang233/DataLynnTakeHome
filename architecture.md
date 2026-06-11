@@ -36,10 +36,11 @@ course script
 
 ### `src/course_video_generator/ingest`
 
-Reads input scripts from `.txt` or `.md`, normalizes encoding, and stores run metadata.
+Reads input scripts from `.txt`, `.md`, or text-based `.pdf`, normalizes extracted text, and stores run metadata.
 
 Responsibilities:
 - Load course script text.
+- Extract text from PDF pages when a PDF is provided.
 - Detect obvious empty or malformed input.
 - Preserve original input in the run output folder.
 

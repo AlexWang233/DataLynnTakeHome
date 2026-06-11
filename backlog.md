@@ -37,7 +37,7 @@ This backlog tracks progress toward the take-home MVP.
 | Status | Task | Notes |
 | --- | --- | --- |
 | Done | Define initial typed schemas | Added dataclass models and validation for course plan, slides, speaker scripts, highlight cues. |
-| Done | Add script ingestion | Reads `.md` and `.txt` with clear errors. |
+| Done | Add script ingestion | Reads `.md`, `.txt`, and text-based `.pdf` with clear errors. |
 | Done | Add LLM planning adapter | OpenAI provider is configurable through `.env`. |
 | Done | Add mock planner | Useful for tests and offline demo. |
 | Done | Save `course_plan.json` | Validates before writing. |
@@ -81,6 +81,7 @@ This backlog tracks progress toward the take-home MVP.
 | Doing | Complete README | Current README covers skeleton; update again when real MP4 path exists. |
 | Todo | Run smoke test | Verify a clean run from sample input to MP4. |
 | Done | Run mock smoke test | Verified sample input creates plan, HTML/SVG slides, mock audio manifests, subtitles, and run report. |
+| Done | Run PDF mock smoke test | Verified provided PDF input creates plan, HTML/SVG slides, mock audio manifests, subtitles, and run report. |
 | Todo | Package submission | Include repo/package, sample input, generated slides, final video. |
 
 ## Current Next Step

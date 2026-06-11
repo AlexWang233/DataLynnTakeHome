@@ -20,7 +20,7 @@ As a course producer, I can provide a complete Chinese course script and run one
 
 ## Core Requirements
 
-1. Accept a complete course teaching script as input.
+1. Accept a complete course teaching script as input from Markdown, text, or text-based PDF.
 2. Break the script into a presentation-friendly course structure.
 3. Generate slide titles, bullet points, and visual guidance cues.
 4. Generate a speaker script for each slide.

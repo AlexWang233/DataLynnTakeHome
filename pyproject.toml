@@ -9,7 +9,7 @@ description = "MVP pipeline for generating Chinese course explanation videos fro
 readme = "README.md"
 requires-python = ">=3.11"
 authors = [{ name = "DataLynn Take Home" }]
-dependencies = []
+dependencies = ["pypdf>=4.0"]
 
 [project.scripts]
 course-video-generator = "course_video_generator.cli:main"

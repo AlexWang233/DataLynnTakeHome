@@ -4,7 +4,7 @@ Runnable MVP foundation for an AI-powered course video generation system. The pr
 
 ## Current Capabilities
 
-- Reads `.md` or `.txt` course scripts.
+- Reads `.md`, `.txt`, or text-based `.pdf` course scripts.
 - Generates a deterministic mock course plan for local development.
 - Supports OpenAI-backed course planning.
 - Saves validated structured JSON as `course_plan.json`.
@@ -65,6 +65,12 @@ Run with providers from `.env`:
 python -m course_video_generator generate --input examples/sample-course-script.md --output outputs/openai-minimax
 ```
 
+Run with the provided PDF example:
+
+```powershell
+python -m course_video_generator generate --input "examples/Core Departments in Tech Companies.pdf" --output outputs/pdf-demo --provider mock
+```
+
 Expected output:
 
 ```text
@@ -108,6 +114,7 @@ The default `mock` provider keeps local development deterministic. Real provider
 
 ## Known Limitations
 
+- PDF ingestion supports text-based PDFs. Scanned image PDFs will need an OCR stage.
 - MiniMax audio duration is currently estimated from text; exact media probing will be added with the MP4 stage.
 - Slides are exported as HTML and SVG, not PNG yet.
 - Final MP4 composition is stubbed for the next milestone.
