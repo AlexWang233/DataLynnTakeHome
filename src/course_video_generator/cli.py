@@ -61,6 +61,7 @@ def main(argv: list[str] | None = None) -> int:
         report = generate_course_video_assets(options)
         print(f"Generated course assets in: {report.output_dir}")
         print(f"Course plan: {report.course_plan_path}")
+        print(f"PPTX: {report.presentation_path}")
         print(f"Slides: {len(report.slide_paths)}")
         print(f"Subtitles: {report.subtitle_path}")
         return 0

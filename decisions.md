@@ -139,3 +139,16 @@ Consequences:
 - Text-based PDFs are converted into Markdown-like source text.
 - Simple tables are preserved as Markdown tables.
 - Scanned/image-only PDFs still require future OCR support.
+
+## 2026-06-11: Make PPTX the primary slide artifact
+
+Decision:
+Generate an editable PowerPoint deck with `python-pptx` during the slide stage.
+
+Reasoning:
+The challenge explicitly requires a generated PPT file or PPT-style slide pages, and a real PPTX is more convincing for review than only HTML/SVG inspection pages.
+
+Consequences:
+- Each run writes a deck under `outputs/<run_id>/ppt/`.
+- HTML/SVG outputs remain useful for inspection and possible future video rasterization, but are no longer the primary slide deliverable.
+- The PPTX renderer should evolve alongside the visual design and highlight metadata model.

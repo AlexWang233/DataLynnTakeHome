@@ -8,7 +8,8 @@ Runnable MVP foundation for an AI-powered course video generation system. The pr
 - Generates a deterministic mock course plan for local development.
 - Supports LangChain-managed OpenAI course planning.
 - Saves validated structured JSON as `course_plan.json`.
-- Renders inspectable HTML and SVG slide pages.
+- Generates an editable PowerPoint `.pptx` deck.
+- Renders inspectable HTML and SVG slide pages as optional intermediate artifacts.
 - Creates per-slide mock audio manifests with estimated durations.
 - Supports MiniMax TTS audio generation.
 - Generates an SRT subtitle file.
@@ -78,6 +79,8 @@ outputs/demo/
   input.md
   source.md
   course_plan.json
+  ppt/
+    ai-course-video-generator.pptx
   slides/
     slide-001.html
     slide-001.svg
@@ -117,7 +120,7 @@ The default `mock` provider keeps local development deterministic. Real provider
 
 - PDF ingestion supports text-based PDFs and preserves simple tables as Markdown. Scanned image PDFs will need an OCR stage.
 - MiniMax audio duration is currently estimated from text; exact media probing will be added with the MP4 stage.
-- Slides are exported as HTML and SVG, not PNG yet.
+- Slides are exported as PPTX plus HTML/SVG inspection files, not PNG yet.
 - Final MP4 composition is stubbed for the next milestone.
 
 See `backlog.md` for the current implementation roadmap.

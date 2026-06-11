@@ -49,11 +49,12 @@ This backlog tracks progress toward the take-home MVP.
 
 | Status | Task | Notes |
 | --- | --- | --- |
-| Done | Choose renderer | Started with HTML plus SVG for dependency-free local output. |
+| Done | Choose renderer | PPTX is now the primary slide deliverable; HTML/SVG remain inspection outputs. |
 | Done | Implement base slide theme | Readable Chinese typography and professional spacing. |
 | Doing | Render slide images | Current output is HTML/SVG; PNG export is still pending. |
+| Done | Generate PPTX deck | Pipeline writes an editable PowerPoint file under `outputs/<run>/ppt/`. |
 | Done | Represent highlight targets | Stable `bullet_N` identifiers are included in slides and cues. |
-| Todo | Optional PPTX export | Add only after image path works. |
+| Done | Optional PPTX export | Implemented as the primary deck output. |
 
 ## Milestone 4: Voiceover and Subtitles
 

@@ -117,6 +117,7 @@ class AudioAsset:
 class RunReport:
     output_dir: Path
     course_plan_path: Path
+    presentation_path: Path | None
     slide_paths: list[Path]
     audio_paths: list[Path]
     subtitle_path: Path
@@ -128,6 +129,7 @@ class RunReport:
         return {
             "output_dir": str(self.output_dir),
             "course_plan_path": str(self.course_plan_path),
+            "presentation_path": str(self.presentation_path) if self.presentation_path else None,
             "slide_paths": [str(path) for path in self.slide_paths],
             "audio_paths": [str(path) for path in self.audio_paths],
             "subtitle_path": str(self.subtitle_path),

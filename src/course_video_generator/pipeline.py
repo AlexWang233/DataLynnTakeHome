@@ -10,6 +10,7 @@ from .ingest.reader import read_course_script
 from .models import RunReport
 from .planning.mock import MockCoursePlanner
 from .planning.openai import OpenAiCoursePlanner
+from .slides.pptx_renderer import PptxSlideRenderer
 from .slides.renderer import HtmlSvgSlideRenderer
 from .tts.minimax import MiniMaxTtsProvider
 from .tts.mock import MockTtsProvider
@@ -36,10 +37,11 @@ def generate_course_video_assets(options: GenerateOptions) -> RunReport:
 
     output_dir = options.output_dir
     slides_dir = output_dir / "slides"
+    ppt_dir = output_dir / "ppt"
     audio_dir = output_dir / "audio"
     subtitles_dir = output_dir / "subtitles"
 
-    for directory in (output_dir, slides_dir, audio_dir, subtitles_dir):
+    for directory in (output_dir, slides_dir, ppt_dir, audio_dir, subtitles_dir):
         directory.mkdir(parents=True, exist_ok=True)
 
     script_text = read_course_script(options.input_path)
@@ -57,6 +59,9 @@ def generate_course_video_assets(options: GenerateOptions) -> RunReport:
         encoding="utf-8",
     )
 
+    ppt_renderer = PptxSlideRenderer(ppt_dir)
+    presentation_path = ppt_renderer.render(course_plan)
+
     renderer = HtmlSvgSlideRenderer(slides_dir)
     slide_paths = renderer.render(course_plan)
 
@@ -70,6 +75,7 @@ def generate_course_video_assets(options: GenerateOptions) -> RunReport:
     report = RunReport(
         output_dir=output_dir,
         course_plan_path=course_plan_path,
+        presentation_path=presentation_path,
         slide_paths=slide_paths,
         audio_paths=audio_paths,
         subtitle_path=subtitle_path,

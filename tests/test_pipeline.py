@@ -20,6 +20,9 @@ class PipelineTests(unittest.TestCase):
             )
 
             self.assertTrue(report.course_plan_path.exists())
+            self.assertIsNotNone(report.presentation_path)
+            self.assertTrue(report.presentation_path.exists())
+            self.assertEqual(report.presentation_path.suffix, ".pptx")
             self.assertTrue(report.subtitle_path.exists())
             self.assertTrue((tmp_path / "out" / "run_report.json").exists())
             self.assertTrue(any(path.suffix == ".html" for path in report.slide_paths))

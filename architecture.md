@@ -11,7 +11,7 @@ course script
   -> script ingestion
   -> LLM course planner
   -> slide/narration JSON
-  -> slide renderer
+  -> PPTX slide renderer
   -> TTS generation
   -> slide image export
   -> video composition
@@ -24,7 +24,7 @@ course script
 - CLI/runtime: Typer or Click for a simple command-line MVP
 - Data validation: typed Python models for the course plan, slides, narration, and render instructions, with Pydantic still available as a future hardening step
 - LLM workflow: LangChain-managed planning chain, with `mock` and `openai` providers implemented
-- Slide generation: HTML/CSS slide pages and SVG slide frames first, with PNG and optional PPTX export later
+- Slide generation: editable PPTX deck as the primary deliverable, with HTML/CSS and SVG inspection outputs retained as optional intermediates
 - Visual guidance: per-slide highlight metadata rendered as orange boxes or focus regions during video composition
 - TTS: provider adapter interface, with `mock` and `minimax` implemented
 - Video: FFmpeg for stable composition, with MoviePy as a Python orchestration layer if useful
@@ -62,7 +62,8 @@ Responsibilities:
 Renders slide visuals from the structured plan.
 
 Responsibilities:
-- Convert slide models into HTML/CSS pages or PPT-style images.
+- Convert slide models into an editable PowerPoint deck.
+- Optionally render HTML/CSS pages or PPT-style inspection files.
 - Render title, bullets, diagrams, and visual hierarchy.
 - Render highlight regions as metadata and/or overlay layers.
 - Export slide PNGs and optionally HTML files for inspection.
@@ -141,6 +142,8 @@ outputs/
     input.md
     source.md
     course_plan.json
+    ppt/
+      ai-course-video-generator.pptx
     slides/
       slide-001.html
       slide-001.svg
@@ -166,6 +169,7 @@ outputs/
 In scope:
 - Script-to-structured-slide generation.
 - HTML/SVG slide rendering with professional baseline styling.
+- Editable PPTX generation.
 - Per-slide Chinese narration generation.
 - MP4 composition with slide-level timing.
 - Highlight overlays keyed to slide content.
