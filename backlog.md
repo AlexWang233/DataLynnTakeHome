@@ -38,9 +38,10 @@ This backlog tracks progress toward the take-home MVP.
 | --- | --- | --- |
 | Done | Define initial typed schemas | Added dataclass models and validation for course plan, slides, speaker scripts, highlight cues. |
 | Done | Add script ingestion | Reads `.md`, `.txt`, and text-based `.pdf` with clear errors. |
-| Done | Add LLM planning adapter | OpenAI provider is configurable through `.env`. |
+| Done | Add LLM planning adapter | OpenAI provider is configurable through `.env` and managed by LangChain. |
 | Done | Add mock planner | Useful for tests and offline demo. |
 | Done | Save `course_plan.json` | Validates before writing. |
+| Doing | Improve planning quality | LangChain migration is complete; next step is source cleanup, validation repair, and slide critique. |
 
 ## Milestone 3: Slide Rendering
 

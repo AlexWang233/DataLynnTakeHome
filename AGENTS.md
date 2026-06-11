@@ -57,7 +57,7 @@ The exact structure may evolve, but keep module boundaries clear:
 The current first slice is intentionally dependency-light:
 - The mock planner creates structured course plans without an LLM API.
 - The mock TTS provider writes per-slide audio manifests with estimated durations.
-- The OpenAI planner and MiniMax TTS provider are available when `.env` credentials are configured.
+- The OpenAI planner uses LangChain structured output and MiniMax TTS is available when `.env` credentials are configured.
 - The slide renderer writes HTML and SVG files before PNG/PPTX export is added.
 - The video module currently provides subtitles; MP4 composition is the next major milestone.
 

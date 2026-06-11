@@ -6,7 +6,7 @@ Runnable MVP foundation for an AI-powered course video generation system. The pr
 
 - Reads `.md`, `.txt`, or text-based `.pdf` course scripts.
 - Generates a deterministic mock course plan for local development.
-- Supports OpenAI-backed course planning.
+- Supports LangChain-managed OpenAI course planning.
 - Saves validated structured JSON as `course_plan.json`.
 - Renders inspectable HTML and SVG slide pages.
 - Creates per-slide mock audio manifests with estimated durations.
@@ -108,7 +108,7 @@ The project is intentionally stage-oriented:
 
 The default `mock` provider keeps local development deterministic. Real providers use the same adapter boundaries:
 
-- LLM planner: OpenAI chat completions.
+- LLM planner: LangChain `ChatOpenAI` with structured output.
 - TTS: MiniMax T2A.
 - Video: FFmpeg-based composition with timed highlight overlays and optional subtitles.
 

@@ -23,7 +23,7 @@ course script
 - Language: Python 3.11+
 - CLI/runtime: Typer or Click for a simple command-line MVP
 - Data validation: typed Python models for the course plan, slides, narration, and render instructions, with Pydantic still available as a future hardening step
-- LLM provider: configurable adapter, with `mock` and `openai` implemented
+- LLM workflow: LangChain-managed planning chain, with `mock` and `openai` providers implemented
 - Slide generation: HTML/CSS slide pages and SVG slide frames first, with PNG and optional PPTX export later
 - Visual guidance: per-slide highlight metadata rendered as orange boxes or focus regions during video composition
 - TTS: provider adapter interface, with `mock` and `minimax` implemented
@@ -49,8 +49,8 @@ Responsibilities:
 Turns the script into a structured course plan.
 
 Responsibilities:
-- Ask the LLM for course outline, slide titles, bullet points, speaker scripts, and highlight cues.
-- Support OpenAI chat completions for real course planning.
+- Use LangChain prompt composition and structured output for course outline, slide titles, bullet points, speaker scripts, and highlight cues.
+- Support OpenAI through LangChain `ChatOpenAI` for real course planning.
 - Validate the response against Pydantic schemas.
 - Retry or repair invalid model output when possible.
 - Save `course_plan.json`.

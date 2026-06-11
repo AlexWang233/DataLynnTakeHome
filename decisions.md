@@ -112,3 +112,17 @@ Consequences:
 - The pipeline can mix provider roles independently through `COURSE_VIDEO_LLM_PROVIDER` and `COURSE_VIDEO_TTS_PROVIDER`.
 - The mock path remains available for tests and offline smoke runs.
 - MiniMax duration is currently estimated from text until media probing is added during MP4 composition.
+
+## 2026-06-11: Move LLM planning onto LangChain
+
+Decision:
+Use LangChain for the real LLM planning workflow, starting with OpenAI `ChatOpenAI` structured output.
+
+Reasoning:
+The planning workflow is likely to grow from a single prompt into a multi-step chain with source cleanup, outline generation, slide drafting, validation, repair, and critique. Migrating early keeps that complexity in a workflow layer instead of scattering it through provider-specific HTTP calls.
+
+Consequences:
+- `openai` planning now depends on `langchain-core` and `langchain-openai`.
+- The mock planner remains dependency-light for offline smoke tests.
+- The old direct OpenAI HTTP planner was removed.
+- Future planning improvements should compose LangChain runnables inside `src/course_video_generator/planning/`.
