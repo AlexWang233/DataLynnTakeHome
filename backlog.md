@@ -43,6 +43,7 @@ This backlog tracks progress toward the take-home MVP.
 | Done | Add LLM planning adapter | OpenAI provider is configurable through `.env` and managed by LangChain. |
 | Done | Add mock planner | Useful for tests and offline demo. |
 | Done | Save `course_plan.json` | Validates before writing. |
+| Done | Add output language setting | Downstream artifacts after `source.md` default to `zh-CN`. |
 | Doing | Improve planning quality | LangChain migration is complete; next step is source cleanup, validation repair, and slide critique. |
 
 ## Milestone 3: Slide Rendering

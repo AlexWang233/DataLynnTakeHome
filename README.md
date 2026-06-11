@@ -41,6 +41,7 @@ For real provider usage, set:
 ```env
 COURSE_VIDEO_LLM_PROVIDER=openai
 COURSE_VIDEO_TTS_PROVIDER=minimax
+COURSE_VIDEO_OUTPUT_LANGUAGE=zh-CN
 COURSE_VIDEO_DEFAULT_VOICE=male-qn-qingse
 
 OPENAI_API_KEY=your_openai_key
@@ -65,6 +66,8 @@ Run with providers from `.env`:
 ```powershell
 python -m course_video_generator generate --input examples/sample-course-script.md --output outputs/openai-minimax
 ```
+
+Everything after `source.md` is generated in `COURSE_VIDEO_OUTPUT_LANGUAGE`, Chinese by default. `source.md` remains the normalized source extraction for debugging and traceability.
 
 Run with the provided PDF example:
 

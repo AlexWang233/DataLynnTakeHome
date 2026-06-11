@@ -23,6 +23,7 @@ def load_dotenv(path: Path = Path(".env")) -> None:
 class Settings:
     llm_provider: str = "mock"
     tts_provider: str = "mock"
+    output_language: str = "zh-CN"
     default_voice: str = "zh-CN-course"
     openai_api_key: str = ""
     openai_model: str = "gpt-4.1-mini"
@@ -39,6 +40,7 @@ class Settings:
         return cls(
             llm_provider=os.getenv("COURSE_VIDEO_LLM_PROVIDER", "mock"),
             tts_provider=os.getenv("COURSE_VIDEO_TTS_PROVIDER", "mock"),
+            output_language=os.getenv("COURSE_VIDEO_OUTPUT_LANGUAGE", "zh-CN"),
             default_voice=os.getenv("COURSE_VIDEO_DEFAULT_VOICE", "zh-CN-course"),
             openai_api_key=os.getenv("OPENAI_API_KEY", ""),
             openai_model=os.getenv("OPENAI_MODEL", "gpt-4.1-mini"),

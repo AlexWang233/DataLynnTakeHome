@@ -9,8 +9,9 @@ Build a runnable MVP that converts a complete Chinese course teaching script int
 ```text
 course script
   -> script ingestion
+  -> normalized source.md in source language
   -> LLM course planner
-  -> slide/narration JSON
+  -> localized slide/narration JSON
   -> PPTX slide renderer
   -> TTS generation
   -> slide image export
@@ -30,6 +31,7 @@ course script
 - Video: FFmpeg for stable composition, with MoviePy as a Python orchestration layer if useful
 - Subtitles: generated SRT from speaker scripts and audio durations
 - Configuration: `.env` plus typed application settings
+- Output language: `COURSE_VIDEO_OUTPUT_LANGUAGE`, default `zh-CN`, applies after `source.md`
 - Artifacts: generated into `outputs/<run_id>/`
 
 ## Core Modules
@@ -52,6 +54,7 @@ Turns the script into a structured course plan.
 
 Responsibilities:
 - Use LangChain prompt composition and structured output for course outline, slide titles, bullet points, speaker scripts, and highlight cues.
+- Generate course plans in the configured output language, Chinese by default.
 - Support OpenAI through LangChain `ChatOpenAI` for real course planning.
 - Validate the response against Pydantic schemas.
 - Retry or repair invalid model output when possible.
@@ -170,6 +173,7 @@ In scope:
 - Script-to-structured-slide generation.
 - HTML/SVG slide rendering with professional baseline styling.
 - Editable PPTX generation.
+- Chinese-by-default generated course plan, PPTX, narration scripts, subtitles, and TTS input.
 - Per-slide Chinese narration generation.
 - MP4 composition with slide-level timing.
 - Highlight overlays keyed to slide content.

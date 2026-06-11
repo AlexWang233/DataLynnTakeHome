@@ -32,7 +32,9 @@ class PipelineTests(unittest.TestCase):
     def test_provider_builders_keep_mock_path_available(self):
         settings = Settings()
 
-        self.assertIsInstance(_build_planner("mock", settings, max_slides=3), MockCoursePlanner)
+        planner = _build_planner("mock", settings, max_slides=3)
+        self.assertIsInstance(planner, MockCoursePlanner)
+        self.assertEqual(planner.output_language, "zh-CN")
         with tempfile.TemporaryDirectory() as temp_dir:
             self.assertIsInstance(_build_tts_provider("mock", settings, Path(temp_dir)), MockTtsProvider)
 

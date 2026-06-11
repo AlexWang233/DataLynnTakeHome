@@ -6,10 +6,15 @@ from ..models import CoursePlan, HighlightCue, Slide
 
 
 class MockCoursePlanner:
-    """Deterministic planner used until real LLM integration is added."""
+    """Deterministic planner used until real LLM integration is added.
 
-    def __init__(self, max_slides: int = 6) -> None:
+    The mock planner preserves source text for repeatable smoke tests. It does
+    not translate; real language conversion happens in the LangChain planner.
+    """
+
+    def __init__(self, max_slides: int = 6, output_language: str = "zh-CN") -> None:
         self.max_slides = max(1, max_slides)
+        self.output_language = output_language
 
     def create_plan(self, script_text: str) -> CoursePlan:
         paragraphs = _split_paragraphs(script_text)
@@ -24,23 +29,19 @@ class MockCoursePlanner:
             slides.append(
                 Slide(
                     slide_number=index,
-                    title=_slide_title(index, bullets),
+                    title=_slide_title(index, bullets, self.output_language),
                     layout="title_and_bullets",
                     bullet_points=bullets,
                     speaker_script=speaker_script,
-                    visual_notes="Use an orange highlight box to guide attention across the main bullet points.",
+                    visual_notes=_visual_notes(self.output_language),
                     highlight_cues=_default_highlights(bullets),
                 )
             )
 
         return CoursePlan(
             course_title=title,
-            audience="Course learners and internal training viewers",
-            learning_objectives=[
-                "Understand the automated script-to-video workflow",
-                "Identify the core stages of slide, narration, and video generation",
-                "Recognize how visual highlights guide viewer attention",
-            ],
+            audience=_audience(self.output_language),
+            learning_objectives=_learning_objectives(self.output_language),
             slides=slides,
         )
 
@@ -77,11 +78,37 @@ def _make_bullets(paragraphs: list[str]) -> list[str]:
     return bullets[:4] or ["Course content summary"]
 
 
-def _slide_title(index: int, bullets: list[str]) -> str:
+def _slide_title(index: int, bullets: list[str], output_language: str) -> str:
     if index == 1:
-        return "Course Introduction"
+        return "课程导入" if _is_chinese_output(output_language) else "Course Introduction"
     first = bullets[0].replace("，", " ")
-    return first[:18] or f"Course Slide {index}"
+    return first[:18] or ("课程页面" if _is_chinese_output(output_language) else f"Course Slide {index}")
+
+
+def _visual_notes(output_language: str) -> str:
+    if _is_chinese_output(output_language):
+        return "使用橙色高亮框引导观众关注当前讲解要点。"
+    return "Use an orange highlight box to guide attention across the main bullet points."
+
+
+def _audience(output_language: str) -> str:
+    if _is_chinese_output(output_language):
+        return "课程学习者和内部培训观众"
+    return "Course learners and internal training viewers"
+
+
+def _learning_objectives(output_language: str) -> list[str]:
+    if _is_chinese_output(output_language):
+        return [
+            "理解课程材料中的核心结构",
+            "识别适合幻灯片展示的关键知识点",
+            "了解视觉高亮如何引导观众注意力",
+        ]
+    return [
+        "Understand the automated script-to-video workflow",
+        "Identify the core stages of slide, narration, and video generation",
+        "Recognize how visual highlights guide viewer attention",
+    ]
 
 
 def _default_highlights(bullets: list[str]) -> list[HighlightCue]:
@@ -99,3 +126,8 @@ def _default_highlights(bullets: list[str]) -> list[HighlightCue]:
             )
         )
     return cues
+
+
+def _is_chinese_output(output_language: str) -> bool:
+    normalized = output_language.lower()
+    return normalized.startswith("zh") or "chinese" in normalized

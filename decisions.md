@@ -152,3 +152,16 @@ Consequences:
 - Each run writes a deck under `outputs/<run_id>/ppt/`.
 - HTML/SVG outputs remain useful for inspection and possible future video rasterization, but are no longer the primary slide deliverable.
 - The PPTX renderer should evolve alongside the visual design and highlight metadata model.
+
+## 2026-06-11: Localize after source extraction
+
+Decision:
+Keep `source.md` in the normalized source language, then generate all downstream user-facing artifacts in `COURSE_VIDEO_OUTPUT_LANGUAGE`, defaulting to `zh-CN`.
+
+Reasoning:
+`source.md` is a debugging and traceability artifact, so it should preserve what was extracted. The course plan, PPTX, speaker scripts, subtitles, and TTS input are user-facing deliverables and should satisfy the Chinese voiceover requirement.
+
+Consequences:
+- The LangChain planner is responsible for translation and teaching-style localization.
+- Mock mode can label scaffolding in Chinese but does not claim to translate source content.
+- TTS receives localized speaker scripts from `course_plan.json`.

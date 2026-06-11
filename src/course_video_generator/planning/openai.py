@@ -105,8 +105,10 @@ USER_PROMPT = """Create a course plan for a course explanation video.
 
 Planning rules:
 - Use at most {max_slides} slides.
-- If the source material is English, keep slide text and narration in English.
-- If the source material is Chinese, use Chinese.
+- Generate all user-facing outputs in this language: {output_language}.
+- This language applies to course_title, audience, learning_objectives, slide titles, bullet points, speaker scripts, visual notes, and highlight labels.
+- If the source material is in another language, translate and teach it naturally in {output_language}; do not preserve the source language by default.
+- Keep company names, product names, and technical terms in their common industry form when translation would reduce clarity.
 - Prefer concept grouping over page-by-page summarization.
 - Each slide needs 2-4 concise bullet points.
 - Bullet points should be short enough to fit on a PPT slide.
@@ -123,12 +125,13 @@ Source material:
 class OpenAiCoursePlanner:
     """LangChain-backed planner for OpenAI structured course plans."""
 
-    def __init__(self, api_key: str, model: str, max_slides: int = 8) -> None:
+    def __init__(self, api_key: str, model: str, max_slides: int = 8, output_language: str = "zh-CN") -> None:
         if not api_key:
             raise ValueError("OPENAI_API_KEY is required when COURSE_VIDEO_LLM_PROVIDER=openai")
         self.api_key = api_key
         self.model = model
         self.max_slides = max(1, max_slides)
+        self.output_language = output_language
 
     def create_plan(self, script_text: str) -> CoursePlan:
         try:
@@ -157,6 +160,7 @@ class OpenAiCoursePlanner:
             {
                 "script_text": script_text,
                 "max_slides": self.max_slides,
+                "output_language": self.output_language,
             }
         )
         if not isinstance(result, dict):

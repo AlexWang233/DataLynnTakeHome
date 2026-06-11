@@ -41,6 +41,11 @@ def build_parser() -> argparse.ArgumentParser:
         type=int,
         help="Maximum slides for the mock planner.",
     )
+    generate.add_argument(
+        "--output-language",
+        default=None,
+        help="Language for generated course_plan, PPTX, subtitles, and TTS after source.md. Defaults to COURSE_VIDEO_OUTPUT_LANGUAGE or zh-CN.",
+    )
 
     return parser
 
@@ -56,6 +61,7 @@ def main(argv: list[str] | None = None) -> int:
             provider=args.provider,
             llm_provider=args.llm_provider,
             tts_provider=args.tts_provider,
+            output_language=args.output_language,
             max_slides=args.max_slides,
         )
         report = generate_course_video_assets(options)

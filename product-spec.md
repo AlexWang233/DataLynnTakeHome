@@ -23,8 +23,8 @@ As a course producer, I can provide a complete Chinese course script and run one
 1. Accept a complete course teaching script as input from Markdown, text, or text-based PDF.
 2. Break the script into a presentation-friendly course structure.
 3. Generate slide titles, bullet points, and visual guidance cues.
-4. Generate a speaker script for each slide.
-5. Rewrite narration for natural Chinese AI voiceover.
+4. Generate a speaker script for each slide in the configured output language, Chinese by default.
+5. Rewrite narration for natural Chinese AI voiceover when Chinese output is selected.
 6. Generate AI TTS audio for each slide.
 7. Export slide visuals as images or PPT-style pages.
 8. Synthesize slide visuals and audio into a complete MP4.
