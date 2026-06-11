@@ -12,6 +12,7 @@ authors = [{ name = "DataLynn Take Home" }]
 dependencies = [
     "langchain-core>=0.3.0",
     "langchain-openai>=0.3.0",
+    "pdfplumber>=0.11.0",
     "pypdf>=4.0",
 ]
 

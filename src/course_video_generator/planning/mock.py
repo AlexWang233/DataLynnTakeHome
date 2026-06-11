@@ -60,17 +60,18 @@ def _chunk_paragraphs(paragraphs: list[str], max_slides: int) -> list[list[str]]
         return [["This course introduces the automated course video generation workflow."]]
 
     chunk_count = min(max_slides, len(paragraphs))
-    chunks = [[] for _ in range(chunk_count)]
-    for index, paragraph in enumerate(paragraphs):
-        chunks[index % chunk_count].append(paragraph)
-    return [chunk for chunk in chunks if chunk]
+    chunk_size = max(1, (len(paragraphs) + chunk_count - 1) // chunk_count)
+    return [
+        paragraphs[index : index + chunk_size]
+        for index in range(0, len(paragraphs), chunk_size)
+    ][:chunk_count]
 
 
 def _make_bullets(paragraphs: list[str]) -> list[str]:
     bullets = []
     for paragraph in paragraphs:
         cleaned = re.sub(r"\s+", " ", paragraph).strip()
-        sentences = re.split(r"[。！？!?]", cleaned)
+        sentences = re.split(r"[。！？.!?]", cleaned)
         first_sentence = next((sentence.strip() for sentence in sentences if sentence.strip()), cleaned)
         bullets.append(first_sentence[:44])
     return bullets[:4] or ["Course content summary"]
@@ -78,9 +79,9 @@ def _make_bullets(paragraphs: list[str]) -> list[str]:
 
 def _slide_title(index: int, bullets: list[str]) -> str:
     if index == 1:
-        return "课程导入"
+        return "Course Introduction"
     first = bullets[0].replace("，", " ")
-    return first[:18] or f"课程页面 {index}"
+    return first[:18] or f"Course Slide {index}"
 
 
 def _default_highlights(bullets: list[str]) -> list[HighlightCue]:

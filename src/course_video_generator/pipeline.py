@@ -45,6 +45,7 @@ def generate_course_video_assets(options: GenerateOptions) -> RunReport:
     script_text = read_course_script(options.input_path)
     input_copy = output_dir / f"input{options.input_path.suffix.lower()}"
     shutil.copyfile(options.input_path, input_copy)
+    (output_dir / "source.md").write_text(script_text, encoding="utf-8")
 
     planner = _build_planner(llm_provider, settings, options.max_slides)
     course_plan = planner.create_plan(script_text)

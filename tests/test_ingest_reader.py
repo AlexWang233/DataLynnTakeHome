@@ -3,7 +3,16 @@ import tempfile
 import unittest
 from unittest.mock import patch
 
-from course_video_generator.ingest.reader import SUPPORTED_SUFFIXES, read_course_script
+from course_video_generator.ingest.reader import (
+    SUPPORTED_SUFFIXES,
+    _normalize_extracted_text,
+    _normalize_lines,
+    _table_to_markdown,
+    read_course_script,
+)
+
+
+ORIGINAL_IMPORT = __import__
 
 
 class IngestReaderTests(unittest.TestCase):
@@ -27,11 +36,54 @@ class IngestReaderTests(unittest.TestCase):
                 with self.assertRaisesRegex(RuntimeError, "pypdf"):
                     read_course_script(path)
 
+    def test_table_to_markdown_preserves_tabular_structure(self):
+        table = [
+            ["Company Type", "Most Core Departments"],
+            ["Google / Meta", "Ads, Ranking, Growth"],
+            ["Amazon", "AWS, Marketplace, Logistics"],
+        ]
+
+        self.assertEqual(
+            _table_to_markdown(table),
+            "\n".join(
+                [
+                    "| Company Type | Most Core Departments |",
+                    "| --- | --- |",
+                    "| Google / Meta | Ads, Ranking, Growth |",
+                    "| Amazon | AWS, Marketplace, Logistics |",
+                ]
+            ),
+        )
+
+    def test_normalize_lines_merges_wrapped_paragraphs_and_keeps_lists(self):
+        text = "\n".join(
+            [
+                "Growth inside major tech companies is not traditional",
+                "marketing. It is product and experimentation.",
+                "1. User acquisition",
+                "2. Retention",
+            ]
+        )
+
+        self.assertEqual(
+            _normalize_lines(text),
+            "\n\n".join(
+                [
+                    "Growth inside major tech companies is not traditional marketing. It is product and experimentation.",
+                    "1. User acquisition",
+                    "2. Retention",
+                ]
+            ),
+        )
+
+    def test_normalize_extracted_text_repairs_common_mojibake(self):
+        self.assertIn("Google's", _normalize_extracted_text("Google鈥檚 core business"))
+
 
 def _import_without_pypdf(name, *args, **kwargs):
-    if name == "pypdf":
+    if name in {"pdfplumber", "pypdf"}:
         raise ImportError("No module named pypdf")
-    return __import__(name, *args, **kwargs)
+    return ORIGINAL_IMPORT(name, *args, **kwargs)
 
 
 if __name__ == "__main__":

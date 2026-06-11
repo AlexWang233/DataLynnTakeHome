@@ -4,7 +4,7 @@ Runnable MVP foundation for an AI-powered course video generation system. The pr
 
 ## Current Capabilities
 
-- Reads `.md`, `.txt`, or text-based `.pdf` course scripts.
+- Reads `.md`, `.txt`, or text-based `.pdf` course scripts with layout-aware table/list cleanup.
 - Generates a deterministic mock course plan for local development.
 - Supports LangChain-managed OpenAI course planning.
 - Saves validated structured JSON as `course_plan.json`.
@@ -76,6 +76,7 @@ Expected output:
 ```text
 outputs/demo/
   input.md
+  source.md
   course_plan.json
   slides/
     slide-001.html
@@ -114,7 +115,7 @@ The default `mock` provider keeps local development deterministic. Real provider
 
 ## Known Limitations
 
-- PDF ingestion supports text-based PDFs. Scanned image PDFs will need an OCR stage.
+- PDF ingestion supports text-based PDFs and preserves simple tables as Markdown. Scanned image PDFs will need an OCR stage.
 - MiniMax audio duration is currently estimated from text; exact media probing will be added with the MP4 stage.
 - Slides are exported as HTML and SVG, not PNG yet.
 - Final MP4 composition is stubbed for the next milestone.

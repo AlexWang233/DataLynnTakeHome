@@ -38,6 +38,8 @@ This backlog tracks progress toward the take-home MVP.
 | --- | --- | --- |
 | Done | Define initial typed schemas | Added dataclass models and validation for course plan, slides, speaker scripts, highlight cues. |
 | Done | Add script ingestion | Reads `.md`, `.txt`, and text-based `.pdf` with clear errors. |
+| Done | Improve PDF structure extraction | Uses layout-aware PDF extraction, Markdown tables, list cleanup, and pypdf fallback. |
+| Done | Save normalized source text | Pipeline writes `source.md` so extracted PDF text can be inspected before planning. |
 | Done | Add LLM planning adapter | OpenAI provider is configurable through `.env` and managed by LangChain. |
 | Done | Add mock planner | Useful for tests and offline demo. |
 | Done | Save `course_plan.json` | Validates before writing. |

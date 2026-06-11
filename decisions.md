@@ -126,3 +126,16 @@ Consequences:
 - The mock planner remains dependency-light for offline smoke tests.
 - The old direct OpenAI HTTP planner was removed.
 - Future planning improvements should compose LangChain runnables inside `src/course_video_generator/planning/`.
+
+## 2026-06-11: Use layout-aware PDF ingestion
+
+Decision:
+Use `pdfplumber` as the primary PDF ingestion path, with `pypdf` as a fallback.
+
+Reasoning:
+Raw PDF text extraction damages lists, tables, headings, and paragraph flow. The LLM planner needs source material that preserves enough document structure to infer a good course outline.
+
+Consequences:
+- Text-based PDFs are converted into Markdown-like source text.
+- Simple tables are preserved as Markdown tables.
+- Scanned/image-only PDFs still require future OCR support.

@@ -36,11 +36,13 @@ course script
 
 ### `src/course_video_generator/ingest`
 
-Reads input scripts from `.txt`, `.md`, or text-based `.pdf`, normalizes extracted text, and stores run metadata.
+Reads input scripts from `.txt`, `.md`, or text-based `.pdf`, normalizes extracted text, preserves simple tables/lists, and stores run metadata.
 
 Responsibilities:
 - Load course script text.
-- Extract text from PDF pages when a PDF is provided.
+- Extract layout-aware text from PDF pages when a PDF is provided.
+- Preserve simple PDF tables as Markdown tables.
+- Normalize line wrapping, list markers, headings, and common PDF text artifacts.
 - Detect obvious empty or malformed input.
 - Preserve original input in the run output folder.
 
@@ -137,6 +139,7 @@ python -m course_video_generator generate --input examples/sample-course-script.
 outputs/
   demo-run/
     input.md
+    source.md
     course_plan.json
     slides/
       slide-001.html
