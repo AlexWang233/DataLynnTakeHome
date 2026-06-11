@@ -1,0 +1,75 @@
+# Decisions
+
+This file records technical and product decisions so future changes have context.
+
+## 2026-06-10: Use a Python-first MVP
+
+Decision:
+Use Python as the primary implementation language.
+
+Reasoning:
+Python has mature libraries for LLM calls, data validation, TTS orchestration, image rendering, subtitles, and FFmpeg/MoviePy video composition. It also keeps the take-home implementation compact and easy to run.
+
+Consequences:
+- The first runnable interface should be a CLI.
+- A web frontend can be added after the core pipeline works.
+
+## 2026-06-10: Store all intermediate artifacts
+
+Decision:
+Each run should write intermediate files into `outputs/<run_id>/`.
+
+Reasoning:
+This makes debugging and demo review much easier. Reviewers can inspect the course plan, slides, audio, subtitles, and final video separately.
+
+Consequences:
+- The pipeline should be stage-oriented.
+- Re-running individual stages can be added later.
+
+## 2026-06-10: Use structured JSON as the handoff format
+
+Decision:
+The LLM planning stage should produce JSON validated by application schemas.
+
+Reasoning:
+Slides, narration, highlight cues, and video timing need a stable contract between stages. JSON plus schema validation reduces brittle prompt-to-render coupling.
+
+Consequences:
+- Pydantic models should be created early.
+- LLM responses should be repaired or retried when validation fails.
+
+## 2026-06-10: Prefer slide images for MVP video composition
+
+Decision:
+Render slides to static images before video composition.
+
+Reasoning:
+Static image composition is simpler and more reliable for an MVP than driving PowerPoint directly. It also enables deterministic rendering and easier highlight overlays.
+
+Consequences:
+- PPTX export is optional for the first MVP.
+- HTML/CSS-to-image or another static rendering path should be chosen during implementation.
+
+## 2026-06-10: Make TTS provider pluggable
+
+Decision:
+Create a TTS adapter boundary instead of coupling directly to one provider throughout the app.
+
+Reasoning:
+The challenge allows MiniMax, Gemini, OpenAI, or other TTS services. A provider boundary makes the implementation easier to test and lets the README explain alternatives.
+
+Consequences:
+- A mock TTS provider should exist for local workflow testing.
+- Real providers should be configured through environment variables.
+
+## 2026-06-10: Include visual guidance as highlight cue metadata
+
+Decision:
+Represent visual guidance as structured highlight cues attached to each slide.
+
+Reasoning:
+The challenge specifically asks for audience attention guidance while narration explains a knowledge point. Structured cues let the video stage render timed orange boxes or regions without baking everything into the slide image.
+
+Consequences:
+- Slide elements need stable identifiers.
+- Video composition needs cue timing, likely as ratios of slide audio duration for MVP simplicity.

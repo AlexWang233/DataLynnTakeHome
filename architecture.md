@@ -1,0 +1,183 @@
+# Architecture
+
+## System Goal
+
+Build a runnable MVP that converts a complete Chinese course teaching script into a course explanation video. The system should automatically produce structured slide content, speaker scripts, slide visuals with attention guidance, AI voiceover, optional subtitles, and a final MP4.
+
+## MVP Workflow
+
+```text
+course script
+  -> script ingestion
+  -> LLM course planner
+  -> slide/narration JSON
+  -> slide renderer
+  -> TTS generation
+  -> slide image export
+  -> video composition
+  -> final MP4 and artifacts
+```
+
+## Proposed Stack
+
+- Language: Python 3.11+
+- CLI/runtime: Typer or Click for a simple command-line MVP
+- Data validation: Pydantic models for the course plan, slides, narration, and render instructions
+- LLM provider: configurable adapter, initially OpenAI-compatible chat completions
+- Slide generation: HTML/CSS slide pages rendered to PNG, with optional PPTX export later
+- Visual guidance: per-slide highlight metadata rendered as orange boxes or focus regions during video composition
+- TTS: provider adapter interface, initially OpenAI TTS, MiniMax, Gemini TTS, or local mock audio for offline testing
+- Video: FFmpeg for stable composition, with MoviePy as a Python orchestration layer if useful
+- Subtitles: generated SRT from speaker scripts and audio durations
+- Configuration: `.env` plus typed application settings
+- Artifacts: generated into `outputs/<run_id>/`
+
+## Core Modules
+
+### `src/course_video_generator/ingest`
+
+Reads input scripts from `.txt` or `.md`, normalizes encoding, and stores run metadata.
+
+Responsibilities:
+- Load course script text.
+- Detect obvious empty or malformed input.
+- Preserve original input in the run output folder.
+
+### `src/course_video_generator/planning`
+
+Turns the script into a structured course plan.
+
+Responsibilities:
+- Ask the LLM for course outline, slide titles, bullet points, speaker scripts, and highlight cues.
+- Validate the response against Pydantic schemas.
+- Retry or repair invalid model output when possible.
+- Save `course_plan.json`.
+
+### `src/course_video_generator/slides`
+
+Renders slide visuals from the structured plan.
+
+Responsibilities:
+- Convert slide models into HTML/CSS pages or PPT-style images.
+- Render title, bullets, diagrams, and visual hierarchy.
+- Render highlight regions as metadata and/or overlay layers.
+- Export slide PNGs and optionally HTML files for inspection.
+
+### `src/course_video_generator/tts`
+
+Generates slide-level narration audio.
+
+Responsibilities:
+- Rewrite narration for natural Chinese speech where needed.
+- Generate one audio file per slide.
+- Record durations and provider metadata.
+- Support a mock provider for repeatable local tests without paid APIs.
+
+### `src/course_video_generator/video`
+
+Composes slide images, narration audio, subtitles, and highlight overlays into a final MP4.
+
+Responsibilities:
+- Create one video segment per slide using audio duration.
+- Add timed highlight overlays based on cue metadata.
+- Add subtitles when enabled.
+- Concatenate all segments into `final.mp4`.
+
+### `src/course_video_generator/cli`
+
+Provides the main runnable interface.
+
+Example target command:
+
+```powershell
+python -m course_video_generator generate --input examples/sample-course-script.md --output outputs/demo
+```
+
+## Data Model
+
+### Course Plan
+
+```json
+{
+  "course_title": "string",
+  "audience": "string",
+  "learning_objectives": ["string"],
+  "slides": []
+}
+```
+
+### Slide
+
+```json
+{
+  "slide_number": 1,
+  "title": "string",
+  "layout": "title_and_bullets",
+  "bullet_points": ["string"],
+  "speaker_script": "string",
+  "visual_notes": "string",
+  "highlight_cues": [
+    {
+      "start_ratio": 0.1,
+      "end_ratio": 0.35,
+      "target": "bullet_1",
+      "label": "string"
+    }
+  ]
+}
+```
+
+## Output Structure
+
+```text
+outputs/
+  demo-run/
+    input.md
+    course_plan.json
+    slides/
+      slide-001.html
+      slide-001.png
+    audio/
+      slide-001.mp3
+    subtitles/
+      final.srt
+    video/
+      slide-001.mp4
+      final.mp4
+    run_report.json
+```
+
+## Reliability Strategy
+
+- Keep intermediate artifacts on disk so each pipeline stage can be inspected and rerun.
+- Validate LLM output before rendering.
+- Use deterministic file names and run folders.
+- Provide a mock TTS mode to test the workflow without external APIs.
+- Log provider calls, durations, generated paths, and failures.
+- Treat FFmpeg availability as a startup check.
+
+## MVP Boundary
+
+In scope:
+- Script-to-structured-slide generation.
+- Slide images with professional baseline styling.
+- Per-slide Chinese narration generation.
+- MP4 composition with slide-level timing.
+- Highlight overlays keyed to slide content.
+- README-ready setup and usage flow.
+
+Out of scope for the first MVP:
+- Full web app.
+- Rich animation editing timeline.
+- Multi-template marketplace.
+- Manual slide editing UI.
+- Commercial-grade queueing and storage.
+
+## Extension Points
+
+- Add a Streamlit or FastAPI frontend.
+- Add PPTX export through `python-pptx` or PptxGenJS.
+- Add multiple TTS voices and provider comparison.
+- Add template selection.
+- Add Whisper-based subtitle alignment.
+- Add progress reporting and resumable runs.
