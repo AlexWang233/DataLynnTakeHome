@@ -18,48 +18,49 @@ This backlog tracks progress toward the take-home MVP.
 | Done | Record initial decisions | See `decisions.md`. |
 | Done | Add agent guidance | See `AGENTS.md`. |
 | Done | Add backlog | This file. |
-| Todo | Add README | Include features, setup, usage, APIs, limitations, and submission notes. |
-| Todo | Add `.gitignore` | Exclude env files, caches, virtualenvs, and generated outputs. |
+| Done | Add README | Includes current features, setup, usage, provider plan, and limitations. |
+| Done | Add `.gitignore` | Excludes env files, caches, virtualenvs, and generated outputs. |
+| Done | Add `.env.example` | Documents current mock provider configuration. |
 
 ## Milestone 1: Runnable Pipeline Skeleton
 
 | Status | Task | Notes |
 | --- | --- | --- |
-| Todo | Create Python package structure | Use `src/course_video_generator/`. |
-| Todo | Add project metadata | Choose `pyproject.toml` dependencies and scripts. |
-| Todo | Add CLI entrypoint | Target `generate --input ... --output ...`. |
-| Todo | Add typed config | Load `.env` and validate required settings. |
-| Todo | Add output run folder creation | Use deterministic artifact paths. |
+| Done | Create Python package structure | Added `src/course_video_generator/`. |
+| Done | Add project metadata | Added `pyproject.toml` with package metadata and test config. |
+| Done | Add CLI entrypoint | Added `generate --input ... --output ...`. |
+| Done | Add typed config | Added environment-backed settings for provider defaults. |
+| Done | Add output run folder creation | Pipeline writes deterministic artifact paths. |
 
 ## Milestone 2: Course Planning
 
 | Status | Task | Notes |
 | --- | --- | --- |
-| Todo | Define Pydantic schemas | Course plan, slides, speaker scripts, highlight cues. |
-| Todo | Add script ingestion | Read `.md` and `.txt` with clear errors. |
+| Done | Define initial typed schemas | Added dataclass models and validation for course plan, slides, speaker scripts, highlight cues. |
+| Done | Add script ingestion | Reads `.md` and `.txt` with clear errors. |
 | Todo | Add LLM planning adapter | Provider configurable. |
-| Todo | Add mock planner | Useful for tests and offline demo. |
-| Todo | Save `course_plan.json` | Validate before writing. |
+| Done | Add mock planner | Useful for tests and offline demo. |
+| Done | Save `course_plan.json` | Validates before writing. |
 
 ## Milestone 3: Slide Rendering
 
 | Status | Task | Notes |
 | --- | --- | --- |
-| Todo | Choose renderer | HTML/CSS image export is the initial recommendation. |
-| Todo | Implement base slide theme | Readable Chinese typography and professional spacing. |
-| Todo | Render slide images | Save per-slide PNG files. |
-| Todo | Represent highlight targets | Stable element identifiers for video overlays. |
+| Done | Choose renderer | Started with HTML plus SVG for dependency-free local output. |
+| Done | Implement base slide theme | Readable Chinese typography and professional spacing. |
+| Doing | Render slide images | Current output is HTML/SVG; PNG export is still pending. |
+| Done | Represent highlight targets | Stable `bullet_N` identifiers are included in slides and cues. |
 | Todo | Optional PPTX export | Add only after image path works. |
 
 ## Milestone 4: Voiceover and Subtitles
 
 | Status | Task | Notes |
 | --- | --- | --- |
-| Todo | Add TTS provider interface | Keep external provider details isolated. |
-| Todo | Add mock TTS | Generate placeholder audio for local pipeline tests. |
+| Doing | Add TTS provider interface | Mock provider boundary exists; formal base interface still pending. |
+| Done | Add mock TTS | Generates placeholder audio manifests for local pipeline tests. |
 | Todo | Add real TTS provider | Pick one provider for submission. |
-| Todo | Track audio duration | Needed for video segment timing. |
-| Todo | Generate SRT subtitles | Can use speaker script timing approximation for MVP. |
+| Done | Track audio duration | Mock duration estimation is recorded per slide. |
+| Done | Generate SRT subtitles | Uses slide-level timing approximation for MVP. |
 
 ## Milestone 5: Video Composition
 
@@ -75,12 +76,13 @@ This backlog tracks progress toward the take-home MVP.
 
 | Status | Task | Notes |
 | --- | --- | --- |
-| Todo | Add sample course script | Use the provided attachment when available. |
+| Done | Add sample course script | Added a small Chinese sample until the provided attachment is available. |
 | Todo | Generate sample artifacts | PPT-style slides, audio, subtitles if included, and MP4. |
-| Todo | Complete README | Include setup, usage, API config, and known limitations. |
+| Doing | Complete README | Current README covers skeleton; update again when real MP4 path exists. |
 | Todo | Run smoke test | Verify a clean run from sample input to MP4. |
+| Done | Run mock smoke test | Verified sample input creates plan, HTML/SVG slides, mock audio manifests, subtitles, and run report. |
 | Todo | Package submission | Include repo/package, sample input, generated slides, final video. |
 
 ## Current Next Step
 
-Create the runnable Python pipeline skeleton and README.
+Add PNG export and real MP4 composition.

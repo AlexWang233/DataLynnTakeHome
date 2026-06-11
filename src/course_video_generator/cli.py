@@ -1,0 +1,59 @@
+from __future__ import annotations
+
+import argparse
+import sys
+from pathlib import Path
+
+from .pipeline import GenerateOptions, generate_course_video_assets
+
+
+def build_parser() -> argparse.ArgumentParser:
+    parser = argparse.ArgumentParser(
+        prog="course-video-generator",
+        description="Generate course video assets from a teaching script.",
+    )
+    subparsers = parser.add_subparsers(dest="command", required=True)
+
+    generate = subparsers.add_parser("generate", help="Run the generation pipeline.")
+    generate.add_argument("--input", required=True, type=Path, help="Path to a .md or .txt course script.")
+    generate.add_argument("--output", required=True, type=Path, help="Output run directory.")
+    generate.add_argument(
+        "--provider",
+        default="mock",
+        choices=["mock"],
+        help="Generation provider to use. Only mock is implemented in the skeleton.",
+    )
+    generate.add_argument(
+        "--max-slides",
+        default=6,
+        type=int,
+        help="Maximum slides for the mock planner.",
+    )
+
+    return parser
+
+
+def main(argv: list[str] | None = None) -> int:
+    parser = build_parser()
+    args = parser.parse_args(argv)
+
+    if args.command == "generate":
+        options = GenerateOptions(
+            input_path=args.input,
+            output_dir=args.output,
+            provider=args.provider,
+            max_slides=args.max_slides,
+        )
+        report = generate_course_video_assets(options)
+        print(f"Generated course assets in: {report.output_dir}")
+        print(f"Course plan: {report.course_plan_path}")
+        print(f"Slides: {len(report.slide_paths)}")
+        print(f"Subtitles: {report.subtitle_path}")
+        return 0
+
+    parser.print_help()
+    return 1
+
+
+if __name__ == "__main__":
+    sys.exit(main())

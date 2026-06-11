@@ -54,6 +54,12 @@ The exact structure may evolve, but keep module boundaries clear:
 - Video composes final MP4.
 - CLI orchestrates the workflow.
 
+The current first slice is intentionally dependency-light:
+- The mock planner creates structured course plans without an LLM API.
+- The mock TTS provider writes per-slide audio manifests with estimated durations.
+- The slide renderer writes HTML and SVG files before PNG/PPTX export is added.
+- The video module currently provides subtitles; MP4 composition is the next major milestone.
+
 ## Development Workflow
 
 1. Read the relevant planning docs before changing architecture.
@@ -83,7 +89,7 @@ These are target commands and may need to be implemented:
 
 ```powershell
 python -m course_video_generator generate --input examples/sample-course-script.md --output outputs/demo
-python -m pytest
+python -m unittest discover -s tests
 ```
 
 ## Open Questions

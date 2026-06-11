@@ -22,9 +22,9 @@ course script
 
 - Language: Python 3.11+
 - CLI/runtime: Typer or Click for a simple command-line MVP
-- Data validation: Pydantic models for the course plan, slides, narration, and render instructions
+- Data validation: typed Python models for the course plan, slides, narration, and render instructions, with Pydantic still available as a future hardening step
 - LLM provider: configurable adapter, initially OpenAI-compatible chat completions
-- Slide generation: HTML/CSS slide pages rendered to PNG, with optional PPTX export later
+- Slide generation: HTML/CSS slide pages and SVG slide frames first, with PNG and optional PPTX export later
 - Visual guidance: per-slide highlight metadata rendered as orange boxes or focus regions during video composition
 - TTS: provider adapter interface, initially OpenAI TTS, MiniMax, Gemini TTS, or local mock audio for offline testing
 - Video: FFmpeg for stable composition, with MoviePy as a Python orchestration layer if useful
@@ -78,6 +78,7 @@ Responsibilities:
 Composes slide images, narration audio, subtitles, and highlight overlays into a final MP4.
 
 Responsibilities:
+- Generate subtitles from slide speaker scripts and audio durations.
 - Create one video segment per slide using audio duration.
 - Add timed highlight overlays based on cue metadata.
 - Add subtitles when enabled.
@@ -136,14 +137,11 @@ outputs/
     course_plan.json
     slides/
       slide-001.html
-      slide-001.png
+      slide-001.svg
     audio/
-      slide-001.mp3
+      slide-001.mock-audio.json
     subtitles/
       final.srt
-    video/
-      slide-001.mp4
-      final.mp4
     run_report.json
 ```
 
@@ -153,6 +151,7 @@ outputs/
 - Validate LLM output before rendering.
 - Use deterministic file names and run folders.
 - Provide a mock TTS mode to test the workflow without external APIs.
+- Provide a mock planner mode to test the workflow without LLM APIs.
 - Log provider calls, durations, generated paths, and failures.
 - Treat FFmpeg availability as a startup check.
 
@@ -160,7 +159,7 @@ outputs/
 
 In scope:
 - Script-to-structured-slide generation.
-- Slide images with professional baseline styling.
+- HTML/SVG slide rendering with professional baseline styling.
 - Per-slide Chinese narration generation.
 - MP4 composition with slide-level timing.
 - Highlight overlays keyed to slide content.

@@ -73,3 +73,28 @@ The challenge specifically asks for audience attention guidance while narration 
 Consequences:
 - Slide elements need stable identifiers.
 - Video composition needs cue timing, likely as ratios of slide audio duration for MVP simplicity.
+
+## 2026-06-10: Start with a zero-API mock pipeline
+
+Decision:
+Initialize the project with a deterministic mock planner and mock TTS provider before adding paid or network-backed services.
+
+Reasoning:
+The repository needs a runnable foundation that can be tested locally without API keys. This lets the architecture, artifact layout, CLI, and tests stabilize before real provider integration.
+
+Consequences:
+- The first CLI run produces HTML/SVG slides, structured JSON, mock audio manifests, subtitles, and a run report.
+- Real LLM, real TTS, PNG export, and MP4 composition remain backlog items.
+- The provider boundaries should stay small so replacing mock implementations is straightforward.
+
+## 2026-06-10: Use standard-library models for the initial skeleton
+
+Decision:
+Use typed dataclasses and explicit validation in the first runnable skeleton.
+
+Reasoning:
+This keeps setup dependency-free while the pipeline shape is still being established. Pydantic remains a good next step when real LLM JSON parsing is introduced.
+
+Consequences:
+- Model validation exists today, but should be strengthened before accepting real LLM output.
+- The README setup can run without installing runtime dependencies.
