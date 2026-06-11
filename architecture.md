@@ -23,10 +23,10 @@ course script
 - Language: Python 3.11+
 - CLI/runtime: Typer or Click for a simple command-line MVP
 - Data validation: typed Python models for the course plan, slides, narration, and render instructions, with Pydantic still available as a future hardening step
-- LLM provider: configurable adapter, initially OpenAI-compatible chat completions
+- LLM provider: configurable adapter, with `mock` and `openai` implemented
 - Slide generation: HTML/CSS slide pages and SVG slide frames first, with PNG and optional PPTX export later
 - Visual guidance: per-slide highlight metadata rendered as orange boxes or focus regions during video composition
-- TTS: provider adapter interface, initially OpenAI TTS, MiniMax, Gemini TTS, or local mock audio for offline testing
+- TTS: provider adapter interface, with `mock` and `minimax` implemented
 - Video: FFmpeg for stable composition, with MoviePy as a Python orchestration layer if useful
 - Subtitles: generated SRT from speaker scripts and audio durations
 - Configuration: `.env` plus typed application settings
@@ -49,6 +49,7 @@ Turns the script into a structured course plan.
 
 Responsibilities:
 - Ask the LLM for course outline, slide titles, bullet points, speaker scripts, and highlight cues.
+- Support OpenAI chat completions for real course planning.
 - Validate the response against Pydantic schemas.
 - Retry or repair invalid model output when possible.
 - Save `course_plan.json`.
@@ -70,6 +71,7 @@ Generates slide-level narration audio.
 Responsibilities:
 - Rewrite narration for natural Chinese speech where needed.
 - Generate one audio file per slide.
+- Support MiniMax TTS for Chinese narration audio.
 - Record durations and provider metadata.
 - Support a mock provider for repeatable local tests without paid APIs.
 

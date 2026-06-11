@@ -22,6 +22,15 @@ class HighlightCue:
         if not self.target.strip():
             raise ValueError("highlight target is required")
 
+    @classmethod
+    def from_dict(cls, data: dict[str, Any]) -> "HighlightCue":
+        return cls(
+            start_ratio=float(data["start_ratio"]),
+            end_ratio=float(data["end_ratio"]),
+            target=str(data["target"]),
+            label=str(data.get("label", data["target"])),
+        )
+
 
 @dataclass(frozen=True)
 class Slide:
@@ -44,6 +53,21 @@ class Slide:
             raise ValueError("speaker_script is required")
         for cue in self.highlight_cues:
             cue.validate()
+
+    @classmethod
+    def from_dict(cls, data: dict[str, Any]) -> "Slide":
+        return cls(
+            slide_number=int(data["slide_number"]),
+            title=str(data["title"]),
+            layout=str(data.get("layout", "title_and_bullets")),
+            bullet_points=[str(item) for item in data["bullet_points"]],
+            speaker_script=str(data["speaker_script"]),
+            visual_notes=str(data.get("visual_notes", "")),
+            highlight_cues=[
+                HighlightCue.from_dict(item)
+                for item in data.get("highlight_cues", [])
+            ],
+        )
 
 
 @dataclass(frozen=True)
@@ -68,6 +92,17 @@ class CoursePlan:
     def to_dict(self) -> dict[str, Any]:
         return asdict(self)
 
+    @classmethod
+    def from_dict(cls, data: dict[str, Any]) -> "CoursePlan":
+        plan = cls(
+            course_title=str(data["course_title"]),
+            audience=str(data.get("audience", "")),
+            learning_objectives=[str(item) for item in data.get("learning_objectives", [])],
+            slides=[Slide.from_dict(item) for item in data["slides"]],
+        )
+        plan.validate()
+        return plan
+
 
 @dataclass(frozen=True)
 class AudioAsset:
@@ -86,6 +121,8 @@ class RunReport:
     audio_paths: list[Path]
     subtitle_path: Path
     provider: str
+    llm_provider: str = ""
+    tts_provider: str = ""
 
     def to_dict(self) -> dict[str, Any]:
         return {
@@ -95,4 +132,6 @@ class RunReport:
             "audio_paths": [str(path) for path in self.audio_paths],
             "subtitle_path": str(self.subtitle_path),
             "provider": self.provider,
+            "llm_provider": self.llm_provider or self.provider,
+            "tts_provider": self.tts_provider or self.provider,
         }

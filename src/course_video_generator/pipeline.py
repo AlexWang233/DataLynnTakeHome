@@ -9,7 +9,9 @@ from .config import Settings
 from .ingest.reader import read_course_script
 from .models import RunReport
 from .planning.mock import MockCoursePlanner
+from .planning.openai import OpenAiCoursePlanner
 from .slides.renderer import HtmlSvgSlideRenderer
+from .tts.minimax import MiniMaxTtsProvider
 from .tts.mock import MockTtsProvider
 from .video.subtitles import write_srt
 
@@ -18,15 +20,20 @@ from .video.subtitles import write_srt
 class GenerateOptions:
     input_path: Path
     output_dir: Path
-    provider: str = "mock"
+    provider: str | None = None
+    llm_provider: str | None = None
+    tts_provider: str | None = None
     max_slides: int = 6
 
 
 def generate_course_video_assets(options: GenerateOptions) -> RunReport:
-    if options.provider != "mock":
-        raise ValueError("Only the mock provider is implemented in the current skeleton.")
-
     settings = Settings.from_environment()
+    llm_provider = options.llm_provider or settings.llm_provider
+    tts_provider = options.tts_provider or settings.tts_provider
+    if options.provider == "mock":
+        llm_provider = "mock"
+        tts_provider = "mock"
+
     output_dir = options.output_dir
     slides_dir = output_dir / "slides"
     audio_dir = output_dir / "audio"
@@ -39,7 +46,7 @@ def generate_course_video_assets(options: GenerateOptions) -> RunReport:
     input_copy = output_dir / f"input{options.input_path.suffix.lower()}"
     shutil.copyfile(options.input_path, input_copy)
 
-    planner = MockCoursePlanner(max_slides=options.max_slides)
+    planner = _build_planner(llm_provider, settings, options.max_slides)
     course_plan = planner.create_plan(script_text)
     course_plan.validate()
 
@@ -52,7 +59,7 @@ def generate_course_video_assets(options: GenerateOptions) -> RunReport:
     renderer = HtmlSvgSlideRenderer(slides_dir)
     slide_paths = renderer.render(course_plan)
 
-    tts = MockTtsProvider(audio_dir, voice=settings.default_voice)
+    tts = _build_tts_provider(tts_provider, settings, audio_dir)
     audio_assets = [tts.generate(slide) for slide in course_plan.slides]
     audio_paths = [asset.path for asset in audio_assets]
 
@@ -65,10 +72,41 @@ def generate_course_video_assets(options: GenerateOptions) -> RunReport:
         slide_paths=slide_paths,
         audio_paths=audio_paths,
         subtitle_path=subtitle_path,
-        provider=options.provider,
+        provider=f"{llm_provider}+{tts_provider}",
+        llm_provider=llm_provider,
+        tts_provider=tts_provider,
     )
     (output_dir / "run_report.json").write_text(
         json.dumps(report.to_dict(), ensure_ascii=False, indent=2),
         encoding="utf-8",
     )
     return report
+
+
+def _build_planner(provider: str, settings: Settings, max_slides: int):
+    if provider == "mock":
+        return MockCoursePlanner(max_slides=max_slides)
+    if provider == "openai":
+        return OpenAiCoursePlanner(
+            api_key=settings.openai_api_key,
+            model=settings.openai_model,
+            max_slides=max_slides,
+        )
+    raise ValueError(f"Unsupported LLM provider: {provider}")
+
+
+def _build_tts_provider(provider: str, settings: Settings, audio_dir: Path):
+    if provider == "mock":
+        return MockTtsProvider(audio_dir, voice=settings.default_voice)
+    if provider == "minimax":
+        return MiniMaxTtsProvider(
+            output_dir=audio_dir,
+            api_key=settings.minimax_api_key,
+            group_id=settings.minimax_group_id,
+            voice=settings.default_voice,
+            model=settings.minimax_model,
+            api_base=settings.minimax_api_base,
+            audio_format=settings.minimax_audio_format,
+            sample_rate=settings.minimax_sample_rate,
+        )
+    raise ValueError(f"Unsupported TTS provider: {provider}")

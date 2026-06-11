@@ -38,7 +38,7 @@ This backlog tracks progress toward the take-home MVP.
 | --- | --- | --- |
 | Done | Define initial typed schemas | Added dataclass models and validation for course plan, slides, speaker scripts, highlight cues. |
 | Done | Add script ingestion | Reads `.md` and `.txt` with clear errors. |
-| Todo | Add LLM planning adapter | Provider configurable. |
+| Done | Add LLM planning adapter | OpenAI provider is configurable through `.env`. |
 | Done | Add mock planner | Useful for tests and offline demo. |
 | Done | Save `course_plan.json` | Validates before writing. |
 
@@ -56,9 +56,9 @@ This backlog tracks progress toward the take-home MVP.
 
 | Status | Task | Notes |
 | --- | --- | --- |
-| Doing | Add TTS provider interface | Mock provider boundary exists; formal base interface still pending. |
+| Done | Add TTS provider interface | Mock and MiniMax provider boundaries exist. |
 | Done | Add mock TTS | Generates placeholder audio manifests for local pipeline tests. |
-| Todo | Add real TTS provider | Pick one provider for submission. |
+| Done | Add real TTS provider | MiniMax TTS provider writes per-slide audio files. |
 | Done | Track audio duration | Mock duration estimation is recorded per slide. |
 | Done | Generate SRT subtitles | Uses slide-level timing approximation for MVP. |
 
@@ -85,4 +85,4 @@ This backlog tracks progress toward the take-home MVP.
 
 ## Current Next Step
 
-Add PNG export and real MP4 composition.
+Verify OpenAI + MiniMax with real credentials, then add PNG export and real MP4 composition.

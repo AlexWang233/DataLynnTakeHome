@@ -2,6 +2,21 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 import os
+from pathlib import Path
+
+
+def load_dotenv(path: Path = Path(".env")) -> None:
+    if not path.exists():
+        return
+
+    for line in path.read_text(encoding="utf-8-sig").splitlines():
+        stripped = line.strip()
+        if not stripped or stripped.startswith("#") or "=" not in stripped:
+            continue
+        key, value = stripped.split("=", 1)
+        key = key.strip()
+        value = value.strip().strip('"').strip("'")
+        os.environ.setdefault(key, value)
 
 
 @dataclass(frozen=True)
@@ -9,11 +24,28 @@ class Settings:
     llm_provider: str = "mock"
     tts_provider: str = "mock"
     default_voice: str = "zh-CN-course"
+    openai_api_key: str = ""
+    openai_model: str = "gpt-4.1-mini"
+    minimax_api_key: str = ""
+    minimax_group_id: str = ""
+    minimax_model: str = "speech-02-hd"
+    minimax_api_base: str = "https://api.minimax.chat"
+    minimax_audio_format: str = "mp3"
+    minimax_sample_rate: int = 32000
 
     @classmethod
     def from_environment(cls) -> "Settings":
+        load_dotenv()
         return cls(
             llm_provider=os.getenv("COURSE_VIDEO_LLM_PROVIDER", "mock"),
             tts_provider=os.getenv("COURSE_VIDEO_TTS_PROVIDER", "mock"),
             default_voice=os.getenv("COURSE_VIDEO_DEFAULT_VOICE", "zh-CN-course"),
+            openai_api_key=os.getenv("OPENAI_API_KEY", ""),
+            openai_model=os.getenv("OPENAI_MODEL", "gpt-4.1-mini"),
+            minimax_api_key=os.getenv("MINIMAX_API_KEY", ""),
+            minimax_group_id=os.getenv("MINIMAX_GROUP_ID", ""),
+            minimax_model=os.getenv("MINIMAX_MODEL", "speech-02-hd"),
+            minimax_api_base=os.getenv("MINIMAX_API_BASE", "https://api.minimax.chat").rstrip("/"),
+            minimax_audio_format=os.getenv("MINIMAX_AUDIO_FORMAT", "mp3"),
+            minimax_sample_rate=int(os.getenv("MINIMAX_SAMPLE_RATE", "32000")),
         )

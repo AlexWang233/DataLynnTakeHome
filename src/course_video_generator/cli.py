@@ -19,9 +19,21 @@ def build_parser() -> argparse.ArgumentParser:
     generate.add_argument("--output", required=True, type=Path, help="Output run directory.")
     generate.add_argument(
         "--provider",
-        default="mock",
+        default=None,
         choices=["mock"],
-        help="Generation provider to use. Only mock is implemented in the skeleton.",
+        help="Compatibility shortcut. Use mock for both LLM and TTS providers.",
+    )
+    generate.add_argument(
+        "--llm-provider",
+        default=None,
+        choices=["mock", "openai"],
+        help="Planner provider. Defaults to COURSE_VIDEO_LLM_PROVIDER.",
+    )
+    generate.add_argument(
+        "--tts-provider",
+        default=None,
+        choices=["mock", "minimax"],
+        help="TTS provider. Defaults to COURSE_VIDEO_TTS_PROVIDER.",
     )
     generate.add_argument(
         "--max-slides",
@@ -42,6 +54,8 @@ def main(argv: list[str] | None = None) -> int:
             input_path=args.input,
             output_dir=args.output,
             provider=args.provider,
+            llm_provider=args.llm_provider,
+            tts_provider=args.tts_provider,
             max_slides=args.max_slides,
         )
         report = generate_course_video_assets(options)

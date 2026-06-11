@@ -98,3 +98,17 @@ This keeps setup dependency-free while the pipeline shape is still being establi
 Consequences:
 - Model validation exists today, but should be strengthened before accepting real LLM output.
 - The README setup can run without installing runtime dependencies.
+
+## 2026-06-11: Use OpenAI for planning and MiniMax for TTS
+
+Decision:
+Add `openai` as the first real LLM planning provider and `minimax` as the first real TTS provider.
+
+Reasoning:
+The planner needs reliable structured JSON generation for slide plans and highlight cue metadata. MiniMax is focused on speech generation and is appropriate for Chinese narration output.
+
+Consequences:
+- `.env` now separates provider names from provider credentials.
+- The pipeline can mix provider roles independently through `COURSE_VIDEO_LLM_PROVIDER` and `COURSE_VIDEO_TTS_PROVIDER`.
+- The mock path remains available for tests and offline smoke runs.
+- MiniMax duration is currently estimated from text until media probing is added during MP4 composition.

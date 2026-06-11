@@ -6,9 +6,11 @@ Runnable MVP foundation for an AI-powered course video generation system. The pr
 
 - Reads `.md` or `.txt` course scripts.
 - Generates a deterministic mock course plan for local development.
+- Supports OpenAI-backed course planning.
 - Saves validated structured JSON as `course_plan.json`.
 - Renders inspectable HTML and SVG slide pages.
 - Creates per-slide mock audio manifests with estimated durations.
+- Supports MiniMax TTS audio generation.
 - Generates an SRT subtitle file.
 - Writes a run report with artifact paths and provider settings.
 
@@ -17,7 +19,7 @@ Runnable MVP foundation for an AI-powered course video generation system. The pr
 - Python 3.11+
 - No paid API keys are required for the current mock pipeline.
 
-FFmpeg and real TTS/LLM API keys will be required once the final MP4 composition stage is implemented.
+FFmpeg will be required once the final MP4 composition stage is implemented.
 
 ## Setup
 
@@ -33,12 +35,34 @@ Optional configuration:
 Copy-Item .env.example .env
 ```
 
+For real provider usage, set:
+
+```env
+COURSE_VIDEO_LLM_PROVIDER=openai
+COURSE_VIDEO_TTS_PROVIDER=minimax
+COURSE_VIDEO_DEFAULT_VOICE=male-qn-qingse
+
+OPENAI_API_KEY=your_openai_key
+OPENAI_MODEL=gpt-4.1-mini
+
+MINIMAX_API_KEY=your_minimax_key
+MINIMAX_GROUP_ID=your_minimax_group_id
+MINIMAX_MODEL=speech-02-hd
+MINIMAX_API_BASE=https://api.minimax.chat
+```
+
 ## Usage
 
 Run the sample pipeline:
 
 ```powershell
 python -m course_video_generator generate --input examples/sample-course-script.md --output outputs/demo --provider mock
+```
+
+Run with providers from `.env`:
+
+```powershell
+python -m course_video_generator generate --input examples/sample-course-script.md --output outputs/openai-minimax
 ```
 
 Expected output:
@@ -51,7 +75,7 @@ outputs/demo/
     slide-001.html
     slide-001.svg
   audio/
-    slide-001.mock-audio.json
+    slide-001.mock-audio.json or slide-001.mp3
   subtitles/
     final.srt
   run_report.json
@@ -76,16 +100,15 @@ The project is intentionally stage-oriented:
 
 ## Provider Plan
 
-The default `mock` provider keeps local development deterministic. Future real providers should use the existing adapter boundaries:
+The default `mock` provider keeps local development deterministic. Real providers use the same adapter boundaries:
 
-- LLM planner: OpenAI-compatible chat completions or another structured-output LLM.
-- TTS: OpenAI TTS, MiniMax, Gemini TTS, or another Chinese voice provider.
+- LLM planner: OpenAI chat completions.
+- TTS: MiniMax T2A.
 - Video: FFmpeg-based composition with timed highlight overlays and optional subtitles.
 
 ## Known Limitations
 
-- The current pipeline does not call a real LLM.
-- The current pipeline does not synthesize real audio.
+- MiniMax audio duration is currently estimated from text; exact media probing will be added with the MP4 stage.
 - Slides are exported as HTML and SVG, not PNG yet.
 - Final MP4 composition is stubbed for the next milestone.
 

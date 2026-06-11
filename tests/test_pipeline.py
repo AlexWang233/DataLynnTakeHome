@@ -2,7 +2,10 @@ from pathlib import Path
 import tempfile
 import unittest
 
-from course_video_generator.pipeline import GenerateOptions, generate_course_video_assets
+from course_video_generator.config import Settings
+from course_video_generator.pipeline import GenerateOptions, _build_planner, _build_tts_provider, generate_course_video_assets
+from course_video_generator.planning.mock import MockCoursePlanner
+from course_video_generator.tts.mock import MockTtsProvider
 
 
 class PipelineTests(unittest.TestCase):
@@ -22,6 +25,17 @@ class PipelineTests(unittest.TestCase):
             self.assertTrue(any(path.suffix == ".html" for path in report.slide_paths))
             self.assertTrue(any(path.suffix == ".svg" for path in report.slide_paths))
             self.assertTrue(report.audio_paths[0].exists())
+
+    def test_provider_builders_keep_mock_path_available(self):
+        settings = Settings()
+
+        self.assertIsInstance(_build_planner("mock", settings, max_slides=3), MockCoursePlanner)
+        with tempfile.TemporaryDirectory() as temp_dir:
+            self.assertIsInstance(_build_tts_provider("mock", settings, Path(temp_dir)), MockTtsProvider)
+
+    def test_openai_provider_requires_api_key(self):
+        with self.assertRaisesRegex(ValueError, "OPENAI_API_KEY"):
+            _build_planner("openai", Settings(llm_provider="openai"), max_slides=3)
 
 
 if __name__ == "__main__":
