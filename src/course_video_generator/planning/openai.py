@@ -100,20 +100,84 @@ COURSE_PLAN_SCHEMA: dict[str, Any] = {
                                 "items": {"type": "string"},
                                 "description": "Optional connectors, axes, lanes, contrasts, dependencies, or directional relationships between visual items.",
                             },
+                            "columns": {
+                                "type": "array",
+                                "maxItems": 6,
+                                "items": {"type": "string"},
+                                "description": "Column labels for comparison_table or other table-like visuals. Use empty array if not applicable.",
+                            },
+                            "rows": {
+                                "type": "array",
+                                "maxItems": 8,
+                                "items": {
+                                    "type": "array",
+                                    "maxItems": 6,
+                                    "items": {"type": "string"},
+                                },
+                                "description": "Rows for comparison_table or table-like visuals. Each row should align with columns. Use empty array if not applicable.",
+                            },
+                            "metrics": {
+                                "type": "array",
+                                "maxItems": 6,
+                                "items": {
+                                    "type": "object",
+                                    "properties": {
+                                        "value": {"type": "string"},
+                                        "label": {"type": "string"},
+                                        "context": {"type": "string"},
+                                    },
+                                    "required": ["value", "label", "context"],
+                                },
+                                "description": "Metric card data. Use for metric_cards and evidence-card slides; use empty array if not applicable.",
+                            },
+                            "axes": {
+                                "type": "array",
+                                "maxItems": 2,
+                                "items": {"type": "string"},
+                                "description": "Two axis labels for quadrant visuals. Use empty array if not applicable.",
+                            },
                             "note": {
                                 "type": "string",
                                 "description": "Short rendering note that explains what the visual should emphasize.",
                             },
                         },
-                        "required": ["type", "title", "items", "relationships", "note"],
+                        "required": [
+                            "type",
+                            "title",
+                            "items",
+                            "relationships",
+                            "columns",
+                            "rows",
+                            "metrics",
+                            "axes",
+                            "note",
+                        ],
+                    },
+                    "composition": {
+                        "type": "object",
+                        "description": "Slide-level composition and rhythm guidance for PPTX rendering.",
+                        "properties": {
+                            "emphasis": {
+                                "type": "string",
+                                "enum": ["visual_first", "text_first", "split", "full_canvas"],
+                                "description": "Primary slide composition.",
+                            },
+                            "density": {
+                                "type": "string",
+                                "enum": ["low", "medium", "high"],
+                                "description": "How dense the slide should feel.",
+                            },
+                            "supporting_text_role": {
+                                "type": "string",
+                                "enum": ["caption", "side_notes", "callouts", "none"],
+                                "description": "How bullet/detail text should support the visual.",
+                            },
+                        },
+                        "required": ["emphasis", "density", "supporting_text_role"],
                     },
                     "speaker_script": {
                         "type": "string",
                         "description": "Natural narration script for this slide, suitable for TTS.",
-                    },
-                    "visual_notes": {
-                        "type": "string",
-                        "description": "How the slide should visually guide attention.",
                     },
                     "highlight_cues": {
                         "type": "array",
@@ -148,7 +212,7 @@ COURSE_PLAN_SCHEMA: dict[str, Any] = {
                     "speaker_script",
                     "detail_points",
                     "visual",
-                    "visual_notes",
+                    "composition",
                     "highlight_cues",
                 ],
             },
@@ -173,12 +237,13 @@ USER_PROMPT = """Create a course plan for a course explanation video.
 Planning rules:
 - Create 6-10 teaching slides unless the source is very short. Never exceed {max_slides} slides.
 - Generate all user-facing outputs in this language: {output_language}.
-- This language applies to course_title, audience, learning_objectives, slide titles, bullet points, speaker scripts, visual notes, and highlight labels.
+- This language applies to course_title, audience, learning_objectives, slide titles, bullet points, speaker scripts, visual fields, and highlight labels.
 - If the source material is in another language, translate and teach it naturally in {output_language}; do not preserve the source language by default.
 - Preserve proper nouns, formulas, product names, technical terms, and domain terms in their common form when translation would reduce clarity.
 - Prefer concept grouping over page-by-page summarization. Never create slides named after page numbers.
 - Each slide must teach exactly one clear idea or claim.
-- Slide titles should be claims or teaching points, not vague labels.
+- Slide titles should be editorial teaching claims, not vague topic labels. Prefer "X helps learners do Y" over "X Overview".
+- A title should still make sense as a standalone sentence or strong teaching point after the slide is removed from the deck.
 - Each slide needs 2-4 concise bullet points. Each bullet should be under 32 Chinese characters or 14 English words.
 - Do not copy full source sentences into bullets. Rewrite, compress, and structure.
 - Speaker scripts should be 80-160 Chinese characters when {output_language} is Chinese, with natural pauses and a teaching tone.
@@ -196,6 +261,7 @@ Planning rules:
 - Do not return detail_points as empty strings. Use a meaningful detail for every bullet, or return an empty array.
 - Every slide must include a visual object with a visual.type.
 - Do not default visual.type to none unless the slide truly works best as plain text.
+- Decide the slide's visual.type and composition before writing bullets; then make bullets support that visual choice.
 - Choose visual.type based on the shape of the source content:
   - comparison_table for contrasts, pros/cons, categories, before/after, or table-like material
   - process_flow for workflows, procedures, methods, or cause-effect sequences
@@ -210,6 +276,15 @@ Planning rules:
   - illustration for metaphorical or example-led slides that need a visual scene
 - Populate visual.items with the labels, steps, nodes, cards, rows, or quadrant names the PPTX renderer should draw.
 - Use visual.relationships for axes, connectors, pairings, or flow relationships when helpful; otherwise return an empty array.
+- Use visual.columns and visual.rows for comparison_table when there are clear categories, roles, features, pros/cons, examples, or table-like data.
+- Use visual.metrics for metric_cards when the source provides numbers, principles, compact facts, or short evidence cards. Each metric needs value, label, and context.
+- Use visual.axes for quadrant. Provide exactly two short axis labels when using quadrant.
+- Every slide must include composition:
+  - visual_first when the diagram/table/card should dominate
+  - text_first only when explanation is more important than diagramming
+  - split when text and visual should share the slide
+  - full_canvas for maps, flows, timelines, and ecosystem/architecture diagrams
+- Avoid three consecutive slides with the same visual.type or the same composition.emphasis.
 - For plans with 6 or more slides, at least half of the slides should use visual.type other than none when the source supports it.
 - When the plan has 6 or more slides, at least three slides should use layouts other than title_and_bullets.
 - For title_and_bullets slides, use detail_points when the main bullets would otherwise feel too thin or bland.
@@ -239,6 +314,7 @@ First draft CoursePlan JSON:
 Evaluate and fix these issues:
 1. The plan must be concept-based, not page-by-page.
 2. Slide titles must be clear teaching claims or concise teaching points.
+   They must not be bare topic labels such as "Overview", "Introduction", "Department", "Process", or "Summary" unless expanded into a claim.
 3. Bullet points must be short enough for PowerPoint.
 4. Speaker scripts must be natural {output_language} narration for TTS.
 5. Do not copy long source paragraphs into bullets or narration.
@@ -251,9 +327,14 @@ Evaluate and fix these issues:
 12. detail_points must be empty or align one-to-one with bullet_points.
 13. Do not use empty-string detail_points; either provide useful details or an empty array.
 14. Every slide must include visual.type plus useful visual.items when the visual is not none.
-15. For plans with 6+ slides, at least half of the slides should use visual.type other than none when the source supports it.
-16. Prefer structured visuals such as comparison_table, process_flow, hierarchy, ecosystem, architecture, timeline, ranking, funnel, quadrant, and metric_cards over plain bullets when the source has relationships, sequences, categories, tradeoffs, or examples.
-17. For plans with 6+ slides, keep at least three slides in non-bullet layouts when the source supports it.
+15. Every slide must include composition with emphasis, density, and supporting_text_role.
+16. comparison_table should use visual.columns and visual.rows when the source has table-like data.
+17. metric_cards should use visual.metrics with value, label, and context.
+18. quadrant should use exactly two visual.axes labels.
+19. For plans with 6+ slides, at least half of the slides should use visual.type other than none when the source supports it.
+20. Prefer structured visuals such as comparison_table, process_flow, hierarchy, ecosystem, architecture, timeline, ranking, funnel, quadrant, and metric_cards over plain bullets when the source has relationships, sequences, categories, tradeoffs, or examples.
+21. Avoid three consecutive slides with the same visual.type or composition.emphasis.
+22. For plans with 6+ slides, keep at least three slides in non-bullet layouts when the source supports it.
 
 Return the fully revised CoursePlan JSON, not critique prose.
 """
@@ -270,6 +351,7 @@ Invalid CoursePlan JSON:
 Repair the JSON so it satisfies the schema and validation rules.
 Keep all user-facing fields in {output_language}.
 Every slide must include a visual object. If the source does not support a richer visual, use visual.type "none" with empty items and relationships.
+Every slide must include composition. Use visual_first, medium density, and caption when unsure.
 Return only the repaired CoursePlan JSON.
 """
 

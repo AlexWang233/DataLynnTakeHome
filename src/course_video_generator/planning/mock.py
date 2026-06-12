@@ -6,11 +6,7 @@ from ..models import CoursePlan, HighlightCue, Slide
 
 
 class MockCoursePlanner:
-    """Deterministic planner used until real LLM integration is added.
-
-    The mock planner preserves source text for repeatable smoke tests. It does
-    not translate; real language conversion happens in the LangChain planner.
-    """
+    """Deterministic planner for local smoke tests without LLM calls."""
 
     def __init__(self, max_slides: int = 6, output_language: str = "zh-CN") -> None:
         self.max_slides = max(1, max_slides)
@@ -33,7 +29,6 @@ class MockCoursePlanner:
                     layout="title_and_bullets",
                     bullet_points=bullets,
                     speaker_script=speaker_script,
-                    visual_notes=_visual_notes(self.output_language),
                     highlight_cues=_default_highlights(bullets),
                 )
             )
@@ -72,7 +67,7 @@ def _make_bullets(paragraphs: list[str]) -> list[str]:
     bullets = []
     for paragraph in paragraphs:
         cleaned = re.sub(r"\s+", " ", paragraph).strip()
-        sentences = re.split(r"[。！？.!?]", cleaned)
+        sentences = re.split(r"[。！？!?]", cleaned)
         first_sentence = next((sentence.strip() for sentence in sentences if sentence.strip()), cleaned)
         bullets.append(first_sentence[:44])
     return bullets[:4] or ["Course content summary"]
@@ -81,14 +76,8 @@ def _make_bullets(paragraphs: list[str]) -> list[str]:
 def _slide_title(index: int, bullets: list[str], output_language: str) -> str:
     if index == 1:
         return "课程导入" if _is_chinese_output(output_language) else "Course Introduction"
-    first = bullets[0].replace("，", " ")
+    first = bullets[0].replace("：", " ")
     return first[:18] or ("课程页面" if _is_chinese_output(output_language) else f"Course Slide {index}")
-
-
-def _visual_notes(output_language: str) -> str:
-    if _is_chinese_output(output_language):
-        return "使用橙色高亮框引导观众关注当前讲解要点。"
-    return "Use an orange highlight box to guide attention across the main bullet points."
 
 
 def _audience(output_language: str) -> str:

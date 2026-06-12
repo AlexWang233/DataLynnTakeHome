@@ -49,7 +49,7 @@ def build_parser() -> argparse.ArgumentParser:
     generate.add_argument(
         "--skip-tts",
         action="store_true",
-        help="Generate source, course_plan, PPTX, and inspection slides without audio/subtitles.",
+        help="Generate source, course_plan, and PPTX without audio/subtitles.",
     )
     generate.add_argument(
         "--stage",
@@ -87,7 +87,6 @@ def main(argv: list[str] | None = None) -> int:
         print(f"Generated course assets in: {report.output_dir}")
         print(f"Course plan: {report.course_plan_path}")
         print(f"PPTX: {report.presentation_path or 'skipped'}")
-        print(f"Slides: {len(report.slide_paths)}")
         print(f"Subtitles: {report.subtitle_path or 'skipped'}")
         return 0
 

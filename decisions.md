@@ -47,8 +47,8 @@ Reasoning:
 Static image composition is simpler and more reliable for an MVP than driving PowerPoint directly. It also enables deterministic rendering and easier highlight overlays.
 
 Consequences:
-- PPTX export is optional for the first MVP.
-- HTML/CSS-to-image or another static rendering path should be chosen during implementation.
+- PPTX is the editable source of truth for slides.
+- A PPTX-to-image or another static rendering path should be chosen during MP4 implementation.
 
 ## 2026-06-10: Make TTS provider pluggable
 
@@ -83,7 +83,7 @@ Reasoning:
 The repository needs a runnable foundation that can be tested locally without API keys. This lets the architecture, artifact layout, CLI, and tests stabilize before real provider integration.
 
 Consequences:
-- The first CLI run produces HTML/SVG slides, structured JSON, mock audio manifests, subtitles, and a run report.
+- The first CLI run produces structured JSON, PPTX, mock audio manifests, subtitles, and a run report.
 - Real LLM, real TTS, PNG export, and MP4 composition remain backlog items.
 - The provider boundaries should stay small so replacing mock implementations is straightforward.
 
@@ -146,11 +146,10 @@ Decision:
 Generate an editable PowerPoint deck with `python-pptx` during the slide stage.
 
 Reasoning:
-The challenge explicitly requires a generated PPT file or PPT-style slide pages, and a real PPTX is more convincing for review than only HTML/SVG inspection pages.
+The challenge explicitly requires a generated PPT file or PPT-style slide pages, and a real PPTX is the most relevant review artifact.
 
 Consequences:
 - Each run writes a deck under `outputs/<run_id>/ppt/`.
-- HTML/SVG outputs remain useful for inspection and possible future video rasterization, but are no longer the primary slide deliverable.
 - The PPTX renderer should evolve alongside the visual design and highlight metadata model.
 
 ## 2026-06-11: Localize after source extraction
@@ -216,7 +215,7 @@ Real provider iteration should be cheap and inspectable. Planning can be tested 
 
 Consequences:
 - Stage `plan` writes source and course-plan artifacts only.
-- Stage `slides` writes source, course-plan artifacts, PPTX, and inspection slides.
+- Stage `slides` writes source, course-plan artifacts, and PPTX.
 - Stage `all` preserves the full pipeline behavior.
 
 ## 2026-06-12: Keep planning domain-neutral
@@ -245,3 +244,30 @@ Consequences:
 - OpenAI planning now requires a visual object for every slide.
 - PPTX rendering can draw cards, node maps, funnels, quadrants, flows, rankings, and comparison tables from `visual.items`.
 - Old plans without `visual` still load with `visual.type = "none"`.
+
+## 2026-06-12: Add richer visual payloads and composition metadata
+
+Decision:
+Extend visual specs with table columns/rows, metric card fields, quadrant axes, and slide composition metadata. Save a deterministic plan quality report before rendering.
+
+Reasoning:
+`visual.type` alone improves variety, but the renderer needs more precise data to produce authored-looking tables, cards, matrices, and slide rhythm. A deterministic report catches obvious quality risks before inspecting the PPTX.
+
+Consequences:
+- OpenAI structured output now includes `composition` for every slide.
+- Comparison tables can render from real rows/columns instead of colon-split text.
+- Metric cards can render value, label, and context as distinct hierarchy.
+- Quadrants can use explicit axis labels.
+- The pipeline writes `planning/plan_quality_report.json` with warnings for repeated rhythm, weak title patterns, bullet-heavy plans, and missing visual payloads.
+
+## 2026-06-12: Remove stale HTML/SVG slide renderer
+
+Decision:
+Remove the HTML/SVG inspection renderer from the active pipeline and keep PPTX as the sole slide-stage artifact until PNG/video export is implemented.
+
+Reasoning:
+The HTML/SVG renderer only supported simple bullets and no longer reflected the richer PPTX visual schema. Keeping it created redundant artifacts and a misleading quality signal.
+
+Consequences:
+- `--stage slides` now writes source, planning artifacts, and PPTX only.
+- Video composition should add a real PPTX-to-PNG or equivalent rasterization path instead of reviving the old HTML/SVG renderer.

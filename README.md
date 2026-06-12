@@ -10,8 +10,9 @@ Runnable MVP foundation for an AI-powered course video generation system. The pr
 - Saves validated structured JSON as `course_plan.json`.
 - Generates an editable PowerPoint `.pptx` deck.
 - Supports structured visual intents for PPTX rendering, including comparison tables, flows, hierarchies, ecosystems, architecture maps, timelines, rankings, funnels, quadrants, metric cards, and illustration-style takeaway slides.
+- Supports richer visual payloads: table columns/rows, metric card value/label/context, quadrant axes, and slide composition guidance.
 - Supports richer slide layouts: bullets, key takeaways, process steps, comparisons, rankings, summaries, cards, node maps, funnels, and quadrants.
-- Renders inspectable HTML and SVG slide pages as optional intermediate artifacts.
+- Writes an internal `planning/plan_quality_report.json` that flags bullet-heavy plans, repeated visual rhythm, weak titles, and incomplete visual payloads.
 - Creates per-slide mock audio manifests with estimated durations.
 - Supports MiniMax TTS audio generation.
 - Generates an SRT subtitle file.
@@ -80,7 +81,7 @@ python -m course_video_generator generate --input "examples/Core Departments in 
 ```
 
 Inspect `course_plan.json` and the generated PPTX first. Run `--stage all` only after the slides and speaker scripts look good.
-For slide quality review, check each slide's `visual.type` in `course_plan.json`; this field drives non-bullet PPTX layouts.
+For slide quality review, check each slide's `visual.type`, `visual` payload fields, and `composition` in `course_plan.json`; these fields drive non-bullet PPTX layouts. `planning/plan_quality_report.json` summarizes common plan-level quality risks.
 
 By default, OpenAI planning uses an extra critique/revision pass before validation. To save one LLM call during rough experiments, add:
 
@@ -93,7 +94,7 @@ The revision pass is timeout-bounded. If revision times out or fails, the planne
 Stage options:
 
 - `--stage plan`: extract source and generate `course_plan.json` only.
-- `--stage slides`: generate source, plan, PPTX, and HTML/SVG inspection slides without TTS.
+- `--stage slides`: generate source, plan, and PPTX without TTS.
 - `--stage all`: run the full pipeline. This is the default.
 
 Run with the provided PDF example:
@@ -117,11 +118,9 @@ outputs/demo/
     repair_course_plan.json
     final_course_plan.json
     planning_report.json
+    plan_quality_report.json
   ppt/
     ai-course-video-generator.pptx
-  slides/
-    slide-001.html
-    slide-001.svg
   audio/
     slide-001.mock-audio.json or slide-001.mp3
   subtitles/
@@ -158,7 +157,7 @@ The default `mock` provider keeps local development deterministic. Real provider
 
 - PDF ingestion supports text-based PDFs and preserves simple tables as Markdown. Scanned image PDFs will need an OCR stage.
 - MiniMax audio duration is currently estimated from text; exact media probing will be added with the MP4 stage.
-- Slides are exported as PPTX plus HTML/SVG inspection files, not PNG yet.
+- Slides are exported as editable PPTX, not PNG yet.
 - Final MP4 composition is stubbed for the next milestone.
 
 See `backlog.md` for the current implementation roadmap.

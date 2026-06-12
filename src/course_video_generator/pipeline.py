@@ -10,8 +10,8 @@ from .ingest.reader import read_course_script
 from .models import RunReport
 from .planning.mock import MockCoursePlanner
 from .planning.openai import OpenAiCoursePlanner
+from .planning.quality import evaluate_course_plan
 from .slides.pptx_renderer import PptxSlideRenderer
-from .slides.renderer import HtmlSvgSlideRenderer
 from .tts.minimax import MiniMaxTtsProvider
 from .tts.mock import MockTtsProvider
 from .video.subtitles import write_srt
@@ -46,7 +46,6 @@ def generate_course_video_assets(options: GenerateOptions) -> RunReport:
 
     output_dir = options.output_dir
     planning_dir = output_dir / "planning"
-    slides_dir = output_dir / "slides"
     ppt_dir = output_dir / "ppt"
     audio_dir = output_dir / "audio"
     subtitles_dir = output_dir / "subtitles"
@@ -69,6 +68,11 @@ def generate_course_video_assets(options: GenerateOptions) -> RunReport:
     )
     course_plan = planner.create_plan(script_text)
     course_plan.validate()
+    quality_report = evaluate_course_plan(course_plan)
+    (planning_dir / "plan_quality_report.json").write_text(
+        json.dumps(quality_report.to_dict(), ensure_ascii=False, indent=2),
+        encoding="utf-8",
+    )
 
     course_plan_path = output_dir / "course_plan.json"
     course_plan_path.write_text(
@@ -81,15 +85,10 @@ def generate_course_video_assets(options: GenerateOptions) -> RunReport:
     )
 
     presentation_path = None
-    slide_paths: list[Path] = []
     if options.stage in {"slides", "all"}:
-        slides_dir.mkdir(parents=True, exist_ok=True)
         ppt_dir.mkdir(parents=True, exist_ok=True)
         ppt_renderer = PptxSlideRenderer(ppt_dir)
         presentation_path = ppt_renderer.render(course_plan)
-
-        renderer = HtmlSvgSlideRenderer(slides_dir)
-        slide_paths = renderer.render(course_plan)
 
     if options.stage != "all" or options.skip_tts:
         audio_paths = []
@@ -108,7 +107,6 @@ def generate_course_video_assets(options: GenerateOptions) -> RunReport:
         output_dir=output_dir,
         course_plan_path=course_plan_path,
         presentation_path=presentation_path,
-        slide_paths=slide_paths,
         audio_paths=audio_paths,
         subtitle_path=subtitle_path,
         provider=f"{llm_provider}+{'skipped' if options.stage != 'all' or options.skip_tts else tts_provider}",

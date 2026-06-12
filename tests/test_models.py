@@ -1,4 +1,5 @@
-from course_video_generator.models import CoursePlan, HighlightCue, Slide, VisualSpec
+from course_video_generator.models import CompositionSpec, CoursePlan, HighlightCue, Slide, VisualSpec
+from course_video_generator.planning.quality import evaluate_course_plan
 import unittest
 
 
@@ -55,7 +56,10 @@ class ModelTests(unittest.TestCase):
                 type="comparison_table",
                 title="Paths",
                 items=["Path A: Fast setup", "Path B: More control"],
+                columns=["Path", "Strength"],
+                rows=[["Path A", "Fast setup"], ["Path B", "More control"]],
             ),
+            composition=CompositionSpec(emphasis="split", density="medium", supporting_text_role="caption"),
         )
 
         slide.validate()
@@ -93,6 +97,31 @@ class ModelTests(unittest.TestCase):
 
         with self.assertRaisesRegex(ValueError, "visual type"):
             slide.validate()
+
+    def test_quality_report_flags_repeated_plain_visuals(self):
+        slides = [
+            Slide(
+                slide_number=index,
+                title=f"Topic {index}",
+                layout="title_and_bullets",
+                bullet_points=["One key idea", "Second point", "Third point", "Fourth point"],
+                speaker_script="This speaker script has enough detail for narration.",
+                visual=VisualSpec(type="none"),
+                composition=CompositionSpec(emphasis="text_first"),
+            )
+            for index in range(1, 7)
+        ]
+        plan = CoursePlan(
+            course_title="Demo",
+            audience="Learners",
+            learning_objectives=["Learn the flow"],
+            slides=slides,
+        )
+
+        report = evaluate_course_plan(plan)
+
+        self.assertFalse(report.passed)
+        self.assertTrue(report.warnings)
 
 
 if __name__ == "__main__":

@@ -51,19 +51,21 @@ This backlog tracks progress toward the take-home MVP.
 | Done | Save planning artifacts | Planning stage writes draft/revised/repaired/final plan artifacts when available. |
 | Done | Add revision timeout fallback | Slow/failed revision records an error and falls back to a valid draft plan. |
 | Done | Add structured visual intent schema | Slides now include `visual.type`, items, relationships, and notes for renderer-facing non-bullet layouts. |
+| Done | Add plan quality report | Pipeline writes deterministic warnings for repeated rhythm, weak titles, bullet-heavy plans, and incomplete visual payloads. |
 
 ## Milestone 3: Slide Rendering
 
 | Status | Task | Notes |
 | --- | --- | --- |
-| Done | Choose renderer | PPTX is now the primary slide deliverable; HTML/SVG remain inspection outputs. |
+| Done | Choose renderer | PPTX is now the primary slide deliverable. |
 | Done | Implement base slide theme | Readable Chinese typography and professional spacing. |
-| Doing | Render slide images | Current output is HTML/SVG; PNG export is still pending. |
+| Todo | Render slide images | PNG export is still pending for MP4 composition. |
 | Done | Generate PPTX deck | Pipeline writes an editable PowerPoint file under `outputs/<run>/ppt/`. |
 | Done | Improve PPTX baseline design | Added title summary panel and alternating takeaway layout. |
 | Done | Add adaptive PPTX layouts | Renderer can choose bullet, takeaway, comparison, and ranking layouts from slide content. |
 | Done | Add richer slide schema | Plans can request bullet, key-takeaway, process, comparison, ranking, and summary layouts with aligned detail points. |
 | Done | Render structured visual types | PPTX renderer supports visual-driven comparison tables, flows/timelines, rankings, metric cards, node maps, funnels, and quadrants. |
+| Done | Render richer visual payloads | Tables use rows/columns, metric cards use value/label/context, quadrants use axes, and composition can add side notes/title scaling. |
 | Done | Represent highlight targets | Stable `bullet_N` identifiers are included in slides and cues. |
 | Done | Optional PPTX export | Implemented as the primary deck output. |
 
@@ -76,7 +78,7 @@ This backlog tracks progress toward the take-home MVP.
 | Done | Add real TTS provider | MiniMax TTS provider writes per-slide audio files. |
 | Done | Track audio duration | Mock duration estimation is recorded per slide. |
 | Done | Generate SRT subtitles | Uses slide-level timing approximation for MVP. |
-| Done | Add slide-only test path | `--skip-tts` generates source, course plan, PPTX, and inspection slides without audio/subtitles. |
+| Done | Add slide-only test path | `--skip-tts` generates source, course plan, and PPTX without audio/subtitles. |
 | Done | Add stage flags | `--stage plan`, `--stage slides`, and `--stage all` support cheaper iteration. |
 
 ## Milestone 5: Video Composition
@@ -97,8 +99,8 @@ This backlog tracks progress toward the take-home MVP.
 | Todo | Generate sample artifacts | PPT-style slides, audio, subtitles if included, and MP4. |
 | Doing | Complete README | Current README covers skeleton; update again when real MP4 path exists. |
 | Todo | Run smoke test | Verify a clean run from sample input to MP4. |
-| Done | Run mock smoke test | Verified sample input creates plan, HTML/SVG slides, mock audio manifests, subtitles, and run report. |
-| Done | Run PDF mock smoke test | Verified provided PDF input creates plan, HTML/SVG slides, mock audio manifests, subtitles, and run report. |
+| Done | Run mock smoke test | Verified sample input creates plan, PPTX, mock audio manifests, subtitles, and run report. |
+| Done | Run PDF mock smoke test | Verified provided PDF input creates plan, PPTX, mock audio manifests, subtitles, and run report. |
 | Todo | Package submission | Include repo/package, sample input, generated slides, final video. |
 
 ## Current Next Step

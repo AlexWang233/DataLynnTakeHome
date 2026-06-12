@@ -25,8 +25,9 @@ course script
 - CLI/runtime: Typer or Click for a simple command-line MVP
 - Data validation: typed Python models for the course plan, slides, narration, and render instructions, with Pydantic still available as a future hardening step
 - LLM workflow: LangChain-managed planning chain, with `mock` and `openai` providers implemented
-- Slide generation: editable PPTX deck as the primary deliverable, with HTML/CSS and SVG inspection outputs retained as optional intermediates
+- Slide generation: editable PPTX deck as the primary deliverable
 - Visual structure: each planned slide can declare a renderer-facing `visual.type` such as comparison table, process flow, hierarchy, ecosystem, architecture map, timeline, ranking, funnel, quadrant, metric cards, or illustration
+- Composition guidance: each slide can declare whether the visual, text, split layout, or full-canvas diagram should dominate
 - Visual guidance: per-slide highlight metadata rendered as orange boxes or focus regions during video composition
 - TTS: provider adapter interface, with `mock` and `minimax` implemented
 - Video: FFmpeg for stable composition, with MoviePy as a Python orchestration layer if useful
@@ -56,6 +57,8 @@ Turns the script into a structured course plan.
 Responsibilities:
 - Use LangChain prompt composition and structured output for course outline, slide titles, bullet points, speaker scripts, and highlight cues.
 - Select structured visual intents for each slide so PPTX output is not biased toward title-and-bullet pages.
+- Populate richer visual payloads such as table rows/columns, metric cards, axes, and diagram labels when source structure supports them.
+- Run a deterministic plan quality check before rendering and save the report for debugging.
 - Generate course plans in the configured output language, Chinese by default.
 - Support OpenAI through LangChain `ChatOpenAI` for real course planning.
 - Validate the response against Pydantic schemas.
@@ -68,10 +71,9 @@ Renders slide visuals from the structured plan.
 
 Responsibilities:
 - Convert slide models into an editable PowerPoint deck.
-- Optionally render HTML/CSS pages or PPT-style inspection files.
 - Render title, bullets, sub-bullets, tables, flows, node maps, cards, funnels, quadrants, diagrams, and visual hierarchy.
 - Render highlight regions as metadata and/or overlay layers.
-- Export slide PNGs and optionally HTML files for inspection.
+- Export slide PNGs for video composition in a future stage.
 
 ### `src/course_video_generator/tts`
 
@@ -132,10 +134,24 @@ python -m course_video_generator generate --input examples/sample-course-script.
     "title": "string",
     "items": ["string"],
     "relationships": ["string"],
+    "columns": ["string"],
+    "rows": [["string"]],
+    "metrics": [
+      {
+        "value": "string",
+        "label": "string",
+        "context": "string"
+      }
+    ],
+    "axes": ["string"],
     "note": "string"
   },
+  "composition": {
+    "emphasis": "visual_first",
+    "density": "medium",
+    "supporting_text_role": "caption"
+  },
   "speaker_script": "string",
-  "visual_notes": "string",
   "highlight_cues": [
     {
       "start_ratio": 0.1,
@@ -161,11 +177,9 @@ outputs/
       repair_course_plan.json
       final_course_plan.json
       planning_report.json
+      plan_quality_report.json
     ppt/
       ai-course-video-generator.pptx
-    slides/
-      slide-001.html
-      slide-001.svg
     audio/
       slide-001.mock-audio.json
     subtitles/
@@ -188,7 +202,6 @@ outputs/
 
 In scope:
 - Script-to-structured-slide generation.
-- HTML/SVG slide rendering with professional baseline styling.
 - Editable PPTX generation.
 - Chinese-by-default generated course plan, PPTX, narration scripts, subtitles, and TTS input.
 - Per-slide Chinese narration generation.

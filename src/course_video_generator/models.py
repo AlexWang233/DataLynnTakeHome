@@ -20,6 +20,10 @@ VISUAL_TYPES = {
     "illustration",
 }
 
+COMPOSITION_EMPHASIS = {"visual_first", "text_first", "split", "full_canvas"}
+COMPOSITION_DENSITY = {"low", "medium", "high"}
+SUPPORTING_TEXT_ROLES = {"caption", "side_notes", "callouts", "none"}
+
 
 @dataclass(frozen=True)
 class HighlightCue:
@@ -49,11 +53,40 @@ class HighlightCue:
 
 
 @dataclass(frozen=True)
+class CompositionSpec:
+    emphasis: str = "visual_first"
+    density: str = "medium"
+    supporting_text_role: str = "caption"
+
+    def validate(self) -> None:
+        if self.emphasis not in COMPOSITION_EMPHASIS:
+            raise ValueError(f"composition emphasis {self.emphasis!r} is not supported")
+        if self.density not in COMPOSITION_DENSITY:
+            raise ValueError(f"composition density {self.density!r} is not supported")
+        if self.supporting_text_role not in SUPPORTING_TEXT_ROLES:
+            raise ValueError(f"composition supporting_text_role {self.supporting_text_role!r} is not supported")
+
+    @classmethod
+    def from_dict(cls, data: dict[str, Any] | None) -> "CompositionSpec":
+        if not data:
+            return cls()
+        return cls(
+            emphasis=str(data.get("emphasis", "visual_first")),
+            density=str(data.get("density", "medium")),
+            supporting_text_role=str(data.get("supporting_text_role", "caption")),
+        )
+
+
+@dataclass(frozen=True)
 class VisualSpec:
     type: str = "none"
     title: str = ""
     items: list[str] = field(default_factory=list)
     relationships: list[str] = field(default_factory=list)
+    columns: list[str] = field(default_factory=list)
+    rows: list[list[str]] = field(default_factory=list)
+    metrics: list[dict[str, str]] = field(default_factory=list)
+    axes: list[str] = field(default_factory=list)
     note: str = ""
 
     def validate(self) -> None:
@@ -65,6 +98,14 @@ class VisualSpec:
             raise ValueError("visual items should not exceed eight entries")
         if len(self.relationships) > 8:
             raise ValueError("visual relationships should not exceed eight entries")
+        if len(self.columns) > 6:
+            raise ValueError("visual columns should not exceed six entries")
+        if len(self.rows) > 8:
+            raise ValueError("visual rows should not exceed eight entries")
+        if len(self.metrics) > 6:
+            raise ValueError("visual metrics should not exceed six entries")
+        if len(self.axes) > 2:
+            raise ValueError("visual axes should not exceed two entries")
         for item in self.items:
             if not item.strip():
                 raise ValueError("visual items cannot contain empty strings")
@@ -75,6 +116,32 @@ class VisualSpec:
                 raise ValueError("visual relationships cannot contain empty strings")
             if len(relationship.strip()) > 120:
                 raise ValueError("visual relationship is too long")
+        for column in self.columns:
+            if not column.strip():
+                raise ValueError("visual columns cannot contain empty strings")
+            if len(column.strip()) > 60:
+                raise ValueError("visual column is too long")
+        for row in self.rows:
+            if not row:
+                raise ValueError("visual rows cannot be empty")
+            if len(row) > 6:
+                raise ValueError("visual row should not exceed six cells")
+            for cell in row:
+                if not cell.strip():
+                    raise ValueError("visual row cells cannot be empty")
+                if len(cell.strip()) > 120:
+                    raise ValueError("visual row cell is too long")
+        for metric in self.metrics:
+            for key, value in metric.items():
+                if key not in {"value", "label", "context"}:
+                    raise ValueError(f"visual metric field {key!r} is not supported")
+                if len(str(value).strip()) > 100:
+                    raise ValueError("visual metric field is too long")
+        for axis in self.axes:
+            if not axis.strip():
+                raise ValueError("visual axes cannot contain empty strings")
+            if len(axis.strip()) > 80:
+                raise ValueError("visual axis is too long")
         if len(self.note.strip()) > 180:
             raise ValueError("visual note is too long")
 
@@ -88,11 +155,31 @@ class VisualSpec:
             for item in data.get("relationships", [])
             if str(item).strip()
         ]
+        columns = [str(item).strip() for item in data.get("columns", []) if str(item).strip()]
+        rows = [
+            [str(cell).strip() for cell in row if str(cell).strip()]
+            for row in data.get("rows", [])
+            if isinstance(row, list)
+        ]
+        metrics = [
+            {
+                str(key): str(value).strip()
+                for key, value in metric.items()
+                if str(value).strip()
+            }
+            for metric in data.get("metrics", [])
+            if isinstance(metric, dict)
+        ]
+        axes = [str(item).strip() for item in data.get("axes", []) if str(item).strip()]
         return cls(
             type=str(data.get("type", "none")),
             title=str(data.get("title", "")),
             items=items,
             relationships=relationships,
+            columns=columns,
+            rows=[row for row in rows if row],
+            metrics=metrics,
+            axes=axes,
             note=str(data.get("note", "")),
         )
 
@@ -106,7 +193,7 @@ class Slide:
     speaker_script: str
     detail_points: list[str] = field(default_factory=list)
     visual: VisualSpec = field(default_factory=VisualSpec)
-    visual_notes: str = ""
+    composition: CompositionSpec = field(default_factory=CompositionSpec)
     highlight_cues: list[HighlightCue] = field(default_factory=list)
 
     def validate(self) -> None:
@@ -137,6 +224,7 @@ class Slide:
         if len(self.speaker_script.strip()) < 20:
             raise ValueError("speaker_script is too short")
         self.visual.validate()
+        self.composition.validate()
         valid_targets = {f"bullet_{index}" for index in range(1, len(self.bullet_points) + 1)}
         for cue in self.highlight_cues:
             cue.validate()
@@ -156,7 +244,7 @@ class Slide:
             speaker_script=str(data["speaker_script"]),
             detail_points=detail_points,
             visual=VisualSpec.from_dict(data.get("visual")),
-            visual_notes=str(data.get("visual_notes", "")),
+            composition=CompositionSpec.from_dict(data.get("composition")),
             highlight_cues=[
                 HighlightCue.from_dict(item)
                 for item in data.get("highlight_cues", [])
@@ -221,7 +309,6 @@ class RunReport:
     output_dir: Path
     course_plan_path: Path
     presentation_path: Path | None
-    slide_paths: list[Path]
     audio_paths: list[Path]
     subtitle_path: Path | None
     provider: str
@@ -233,7 +320,6 @@ class RunReport:
             "output_dir": str(self.output_dir),
             "course_plan_path": str(self.course_plan_path),
             "presentation_path": str(self.presentation_path) if self.presentation_path else None,
-            "slide_paths": [str(path) for path in self.slide_paths],
             "audio_paths": [str(path) for path in self.audio_paths],
             "subtitle_path": str(self.subtitle_path) if self.subtitle_path else None,
             "provider": self.provider,
