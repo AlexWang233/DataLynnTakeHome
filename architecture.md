@@ -145,6 +145,12 @@ outputs/
     input.md
     source.md
     course_plan.json
+    planning/
+      draft_course_plan.json
+      revised_course_plan.json
+      repair_course_plan.json
+      final_course_plan.json
+      planning_report.json
     ppt/
       ai-course-video-generator.pptx
     slides/
@@ -160,6 +166,7 @@ outputs/
 ## Reliability Strategy
 
 - Keep intermediate artifacts on disk so each pipeline stage can be inspected and rerun.
+- Support staged execution for `plan`, `slides`, and `all`.
 - Validate LLM output before rendering.
 - Use deterministic file names and run folders.
 - Provide a mock TTS mode to test the workflow without external APIs.

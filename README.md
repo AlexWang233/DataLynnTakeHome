@@ -73,16 +73,22 @@ Everything after `source.md` is generated in `COURSE_VIDEO_OUTPUT_LANGUAGE`, Chi
 To test real OpenAI planning and PPTX generation before spending TTS quota:
 
 ```powershell
-python -m course_video_generator generate --input "examples/Core Departments in Tech Companies.pdf" --output outputs/openai-pptx-check --llm-provider openai --tts-provider minimax --skip-tts
+python -m course_video_generator generate --input "examples/Core Departments in Tech Companies.pdf" --output outputs/openai-pptx-check --llm-provider openai --stage slides
 ```
 
-Inspect `course_plan.json` and the generated PPTX first. Run without `--skip-tts` only after the slides and speaker scripts look good.
+Inspect `course_plan.json` and the generated PPTX first. Run `--stage all` only after the slides and speaker scripts look good.
 
 By default, OpenAI planning uses an extra critique/revision pass before validation. To save one LLM call during rough experiments, add:
 
 ```powershell
 --no-plan-revision
 ```
+
+Stage options:
+
+- `--stage plan`: extract source and generate `course_plan.json` only.
+- `--stage slides`: generate source, plan, PPTX, and HTML/SVG inspection slides without TTS.
+- `--stage all`: run the full pipeline. This is the default.
 
 Run with the provided PDF example:
 
@@ -97,6 +103,12 @@ outputs/demo/
   input.md
   source.md
   course_plan.json
+  planning/
+    draft_course_plan.json
+    revised_course_plan.json
+    repair_course_plan.json
+    final_course_plan.json
+    planning_report.json
   ppt/
     ai-course-video-generator.pptx
   slides/

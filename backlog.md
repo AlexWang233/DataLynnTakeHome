@@ -48,6 +48,7 @@ This backlog tracks progress toward the take-home MVP.
 | Done | Harden course plan validation | Validates bullet fit, duplicate titles, speaker script presence, and highlight targets. |
 | Done | Add validation repair pass | OpenAI planner does one structured repair call if validation fails. |
 | Done | Add slide critique pass | OpenAI planner can critique and revise the first course plan before rendering. |
+| Done | Save planning artifacts | Planning stage writes draft/revised/repaired/final plan artifacts when available. |
 
 ## Milestone 3: Slide Rendering
 
@@ -58,6 +59,7 @@ This backlog tracks progress toward the take-home MVP.
 | Doing | Render slide images | Current output is HTML/SVG; PNG export is still pending. |
 | Done | Generate PPTX deck | Pipeline writes an editable PowerPoint file under `outputs/<run>/ppt/`. |
 | Done | Improve PPTX baseline design | Added title summary panel and alternating takeaway layout. |
+| Done | Add adaptive PPTX layouts | Renderer can choose bullet, takeaway, comparison, and ranking layouts from slide content. |
 | Done | Represent highlight targets | Stable `bullet_N` identifiers are included in slides and cues. |
 | Done | Optional PPTX export | Implemented as the primary deck output. |
 
@@ -71,6 +73,7 @@ This backlog tracks progress toward the take-home MVP.
 | Done | Track audio duration | Mock duration estimation is recorded per slide. |
 | Done | Generate SRT subtitles | Uses slide-level timing approximation for MVP. |
 | Done | Add slide-only test path | `--skip-tts` generates source, course plan, PPTX, and inspection slides without audio/subtitles. |
+| Done | Add stage flags | `--stage plan`, `--stage slides`, and `--stage all` support cheaper iteration. |
 
 ## Milestone 5: Video Composition
 
@@ -96,4 +99,4 @@ This backlog tracks progress toward the take-home MVP.
 
 ## Current Next Step
 
-Verify OpenAI + PPTX with `--skip-tts`, then run MiniMax TTS only after slide content is accepted.
+Verify OpenAI with `--stage plan`, then PPTX with `--stage slides`, then run MiniMax TTS only after slide content is accepted.

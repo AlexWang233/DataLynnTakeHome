@@ -191,3 +191,16 @@ Consequences:
 - OpenAI planning uses an additional LLM call by default.
 - `COURSE_VIDEO_ENABLE_PLAN_REVISION=false` or `--no-plan-revision` disables the extra pass.
 - If validation still fails, the planner attempts one structured repair call with the validation error.
+
+## 2026-06-12: Add staged generation
+
+Decision:
+Add `--stage plan`, `--stage slides`, and `--stage all`.
+
+Reasoning:
+Real provider iteration should be cheap and inspectable. Planning can be tested before rendering; PPTX can be inspected before TTS; full generation should be reserved for accepted content.
+
+Consequences:
+- Stage `plan` writes source and course-plan artifacts only.
+- Stage `slides` writes source, course-plan artifacts, PPTX, and inspection slides.
+- Stage `all` preserves the full pipeline behavior.

@@ -28,9 +28,13 @@ class GenerateOptions:
     max_slides: int = 6
     skip_tts: bool = False
     enable_plan_revision: bool | None = None
+    stage: str = "all"
 
 
 def generate_course_video_assets(options: GenerateOptions) -> RunReport:
+    if options.stage not in {"plan", "slides", "all"}:
+        raise ValueError("stage must be one of: plan, slides, all")
+
     settings = Settings.from_environment()
     llm_provider = options.llm_provider or settings.llm_provider
     tts_provider = options.tts_provider or settings.tts_provider
@@ -41,12 +45,13 @@ def generate_course_video_assets(options: GenerateOptions) -> RunReport:
         tts_provider = "mock"
 
     output_dir = options.output_dir
+    planning_dir = output_dir / "planning"
     slides_dir = output_dir / "slides"
     ppt_dir = output_dir / "ppt"
     audio_dir = output_dir / "audio"
     subtitles_dir = output_dir / "subtitles"
 
-    for directory in (output_dir, slides_dir, ppt_dir, audio_dir, subtitles_dir):
+    for directory in (output_dir, planning_dir):
         directory.mkdir(parents=True, exist_ok=True)
 
     script_text = read_course_script(options.input_path)
@@ -54,7 +59,14 @@ def generate_course_video_assets(options: GenerateOptions) -> RunReport:
     shutil.copyfile(options.input_path, input_copy)
     (output_dir / "source.md").write_text(script_text, encoding="utf-8")
 
-    planner = _build_planner(llm_provider, settings, options.max_slides, output_language, enable_plan_revision)
+    planner = _build_planner(
+        llm_provider,
+        settings,
+        options.max_slides,
+        output_language,
+        enable_plan_revision,
+        planning_dir,
+    )
     course_plan = planner.create_plan(script_text)
     course_plan.validate()
 
@@ -63,17 +75,28 @@ def generate_course_video_assets(options: GenerateOptions) -> RunReport:
         json.dumps(course_plan.to_dict(), ensure_ascii=False, indent=2),
         encoding="utf-8",
     )
+    (planning_dir / "final_course_plan.json").write_text(
+        json.dumps(course_plan.to_dict(), ensure_ascii=False, indent=2),
+        encoding="utf-8",
+    )
 
-    ppt_renderer = PptxSlideRenderer(ppt_dir)
-    presentation_path = ppt_renderer.render(course_plan)
+    presentation_path = None
+    slide_paths: list[Path] = []
+    if options.stage in {"slides", "all"}:
+        slides_dir.mkdir(parents=True, exist_ok=True)
+        ppt_dir.mkdir(parents=True, exist_ok=True)
+        ppt_renderer = PptxSlideRenderer(ppt_dir)
+        presentation_path = ppt_renderer.render(course_plan)
 
-    renderer = HtmlSvgSlideRenderer(slides_dir)
-    slide_paths = renderer.render(course_plan)
+        renderer = HtmlSvgSlideRenderer(slides_dir)
+        slide_paths = renderer.render(course_plan)
 
-    if options.skip_tts:
+    if options.stage != "all" or options.skip_tts:
         audio_paths = []
         subtitle_path = None
     else:
+        audio_dir.mkdir(parents=True, exist_ok=True)
+        subtitles_dir.mkdir(parents=True, exist_ok=True)
         tts = _build_tts_provider(tts_provider, settings, audio_dir)
         audio_assets = [tts.generate(slide) for slide in course_plan.slides]
         audio_paths = [asset.path for asset in audio_assets]
@@ -88,9 +111,9 @@ def generate_course_video_assets(options: GenerateOptions) -> RunReport:
         slide_paths=slide_paths,
         audio_paths=audio_paths,
         subtitle_path=subtitle_path,
-        provider=f"{llm_provider}+{'skipped' if options.skip_tts else tts_provider}",
+        provider=f"{llm_provider}+{'skipped' if options.stage != 'all' or options.skip_tts else tts_provider}",
         llm_provider=llm_provider,
-        tts_provider="skipped" if options.skip_tts else tts_provider,
+        tts_provider="skipped" if options.stage != "all" or options.skip_tts else tts_provider,
     )
     (output_dir / "run_report.json").write_text(
         json.dumps(report.to_dict(), ensure_ascii=False, indent=2),
@@ -105,6 +128,7 @@ def _build_planner(
     max_slides: int,
     output_language: str | None = None,
     enable_plan_revision: bool | None = None,
+    planning_dir: Path | None = None,
 ):
     if provider == "mock":
         return MockCoursePlanner(max_slides=max_slides, output_language=output_language or settings.output_language)
@@ -115,6 +139,7 @@ def _build_planner(
             max_slides=max_slides,
             output_language=output_language or settings.output_language,
             enable_revision=settings.enable_plan_revision if enable_plan_revision is None else enable_plan_revision,
+            artifact_dir=planning_dir,
         )
     raise ValueError(f"Unsupported LLM provider: {provider}")
 

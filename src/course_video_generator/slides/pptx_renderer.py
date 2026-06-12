@@ -121,7 +121,12 @@ def _add_content_slide(presentation: Presentation, course_title: str, slide_mode
         bold=True,
         color=INK,
     )
-    if slide_model.slide_number % 3 == 0:
+    layout = _choose_content_layout(slide_model)
+    if layout == "comparison":
+        _add_comparison_layout(slide, slide_model)
+    elif layout == "ranking":
+        _add_ranking_layout(slide, slide_model)
+    elif layout == "takeaway":
         _add_takeaway_layout(slide, slide_model)
     else:
         _add_bullets(slide, slide_model)
@@ -248,6 +253,60 @@ def _add_summary_panel(slide, course_plan: CoursePlan) -> None:
     _add_textbox(slide, str(count), 12.45, 2.45, 1.2, 0.7, 34, ACCENT, bold=True)
     _add_textbox(slide, "OUTPUT", 12.45, 3.55, 1.3, 0.25, 10, MUTED, bold=True)
     _add_textbox(slide, "PPTX\nTTS\nMP4", 12.45, 3.9, 1.6, 1.3, 18, INK)
+
+
+def _add_comparison_layout(slide, slide_model: Slide) -> None:
+    items = [_split_comparison_item(item) for item in slide_model.bullet_points[:4]]
+    left = 0.95
+    top = 2.35
+    row_height = 0.95
+    _add_textbox(slide, "对象", left, top - 0.42, 2.6, 0.28, 12, ACCENT, bold=True)
+    _add_textbox(slide, "关键要点", left + 3.1, top - 0.42, 9.0, 0.28, 12, ACCENT, bold=True)
+    for index, (label, detail) in enumerate(items):
+        y = top + index * row_height
+        band = slide.shapes.add_shape(1, Inches(left), Inches(y), Inches(12.8), Inches(0.72))
+        band.fill.solid()
+        band.fill.fore_color.rgb = PANEL if index % 2 == 0 else BG
+        band.line.color.rgb = RGBColor(218, 226, 224)
+        band.line.width = Pt(0.5)
+        _add_textbox(slide, label, left + 0.25, y + 0.12, 2.5, 0.36, 16, INK, bold=True)
+        _add_textbox(slide, detail, left + 3.1, y + 0.12, 8.9, 0.36, 16, INK)
+
+
+def _add_ranking_layout(slide, slide_model: Slide) -> None:
+    left = 0.95
+    top = 2.35
+    for index, bullet in enumerate(slide_model.bullet_points[:4], start=1):
+        y = top + (index - 1) * 0.98
+        marker = slide.shapes.add_shape(9, Inches(left), Inches(y), Inches(0.52), Inches(0.52))
+        marker.fill.solid()
+        marker.fill.fore_color.rgb = HIGHLIGHT if index == 1 else ACCENT
+        marker.line.fill.background()
+        _add_textbox(slide, str(index), left + 0.13, y + 0.11, 0.25, 0.2, 12, RGBColor(255, 255, 255), bold=True)
+        _add_textbox(slide, bullet, left + 0.8, y - 0.02, 11.8, 0.55, 21, INK, bold=index == 1)
+
+
+def _choose_content_layout(slide_model: Slide) -> str:
+    joined = " ".join(slide_model.bullet_points).lower()
+    comparison_like = sum(1 for item in slide_model.bullet_points if ":" in item or "：" in item)
+    if comparison_like >= 2:
+        return "comparison"
+    if any(token in joined for token in ["tier", "排名", "第一", "第二", "第三", "top "]):
+        return "ranking"
+    if slide_model.slide_number % 3 == 0:
+        return "takeaway"
+    return "bullets"
+
+
+def _split_comparison_item(item: str) -> tuple[str, str]:
+    for separator in ("：", ":"):
+        if separator in item:
+            label, detail = item.split(separator, 1)
+            return label.strip() or "要点", detail.strip() or item.strip()
+    words = item.split(maxsplit=1)
+    if len(words) == 2 and len(words[0]) <= 18:
+        return words[0], words[1]
+    return "要点", item
 
 
 def _add_speaker_notes(slide, speaker_script: str) -> None:

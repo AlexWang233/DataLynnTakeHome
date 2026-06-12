@@ -52,6 +52,12 @@ def build_parser() -> argparse.ArgumentParser:
         help="Generate source, course_plan, PPTX, and inspection slides without audio/subtitles.",
     )
     generate.add_argument(
+        "--stage",
+        default="all",
+        choices=["plan", "slides", "all"],
+        help="Run only planning, planning plus slides, or the full pipeline. Defaults to all.",
+    )
+    generate.add_argument(
         "--no-plan-revision",
         action="store_true",
         help="Disable the LLM critique/revision pass after the initial course plan.",
@@ -75,11 +81,12 @@ def main(argv: list[str] | None = None) -> int:
             max_slides=args.max_slides,
             skip_tts=args.skip_tts,
             enable_plan_revision=not args.no_plan_revision,
+            stage=args.stage,
         )
         report = generate_course_video_assets(options)
         print(f"Generated course assets in: {report.output_dir}")
         print(f"Course plan: {report.course_plan_path}")
-        print(f"PPTX: {report.presentation_path}")
+        print(f"PPTX: {report.presentation_path or 'skipped'}")
         print(f"Slides: {len(report.slide_paths)}")
         print(f"Subtitles: {report.subtitle_path or 'skipped'}")
         return 0

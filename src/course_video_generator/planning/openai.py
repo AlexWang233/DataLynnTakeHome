@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import json
+from pathlib import Path
 from typing import Any
 
 from ..models import CoursePlan
@@ -183,6 +184,7 @@ class OpenAiCoursePlanner:
         max_slides: int = 8,
         output_language: str = "zh-CN",
         enable_revision: bool = True,
+        artifact_dir: Path | None = None,
     ) -> None:
         if not api_key:
             raise ValueError("OPENAI_API_KEY is required when COURSE_VIDEO_LLM_PROVIDER=openai")
@@ -191,6 +193,8 @@ class OpenAiCoursePlanner:
         self.max_slides = max(1, max_slides)
         self.output_language = output_language
         self.enable_revision = enable_revision
+        self.artifact_dir = artifact_dir
+        self._artifacts: list[dict[str, Any]] = []
 
     def create_plan(self, script_text: str) -> CoursePlan:
         plan_data = self._invoke_structured_prompt(
@@ -201,6 +205,7 @@ class OpenAiCoursePlanner:
                 "output_language": self.output_language,
             },
         )
+        self._write_plan_artifact("draft_course_plan.json", plan_data)
         if self.enable_revision:
             plan_data = self._invoke_structured_prompt(
                 REVISION_PROMPT,
@@ -210,9 +215,12 @@ class OpenAiCoursePlanner:
                     "output_language": self.output_language,
                 },
             )
+            self._write_plan_artifact("revised_course_plan.json", plan_data)
 
         try:
-            return CoursePlan.from_dict(plan_data)
+            plan = CoursePlan.from_dict(plan_data)
+            self._write_report(final_stage="revised" if self.enable_revision else "draft")
+            return plan
         except ValueError as error:
             repaired_data = self._invoke_structured_prompt(
                 REPAIR_PROMPT,
@@ -222,7 +230,10 @@ class OpenAiCoursePlanner:
                     "output_language": self.output_language,
                 },
             )
-            return CoursePlan.from_dict(repaired_data)
+            self._write_plan_artifact("repair_course_plan.json", repaired_data)
+            plan = CoursePlan.from_dict(repaired_data)
+            self._write_report(final_stage="repair", validation_error=str(error))
+            return plan
 
     def _invoke_structured_prompt(self, user_prompt: str, variables: dict[str, Any]) -> dict[str, Any]:
         try:
@@ -251,3 +262,28 @@ class OpenAiCoursePlanner:
         if not isinstance(result, dict):
             raise TypeError(f"Expected LangChain structured output dict, got {type(result).__name__}")
         return result
+
+    def _write_plan_artifact(self, filename: str, plan_data: dict[str, Any]) -> None:
+        if self.artifact_dir is None:
+            return
+        self.artifact_dir.mkdir(parents=True, exist_ok=True)
+        path = self.artifact_dir / filename
+        path.write_text(json.dumps(plan_data, ensure_ascii=False, indent=2), encoding="utf-8")
+        self._artifacts.append({"stage": filename.removesuffix("_course_plan.json"), "path": str(path)})
+
+    def _write_report(self, final_stage: str, validation_error: str | None = None) -> None:
+        if self.artifact_dir is None:
+            return
+        report = {
+            "provider": "openai",
+            "model": self.model,
+            "output_language": self.output_language,
+            "revision_enabled": self.enable_revision,
+            "final_stage": final_stage,
+            "validation_error_before_repair": validation_error,
+            "artifacts": self._artifacts,
+        }
+        (self.artifact_dir / "planning_report.json").write_text(
+            json.dumps(report, ensure_ascii=False, indent=2),
+            encoding="utf-8",
+        )
