@@ -96,6 +96,8 @@ Run with the provided PDF example:
 python -m course_video_generator generate --input "examples/Core Departments in Tech Companies.pdf" --output outputs/pdf-demo --provider mock
 ```
 
+The file in `examples/` is only a smoke-test source. The planner is intended to handle general course scripts and instructional source material, not just that topic.
+
 Expected output:
 
 ```text

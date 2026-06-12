@@ -204,3 +204,16 @@ Consequences:
 - Stage `plan` writes source and course-plan artifacts only.
 - Stage `slides` writes source, course-plan artifacts, PPTX, and inspection slides.
 - Stage `all` preserves the full pipeline behavior.
+
+## 2026-06-12: Keep planning domain-neutral
+
+Decision:
+Keep the LangChain planning prompt general-purpose for arbitrary course scripts and instructional materials.
+
+Reasoning:
+The provided PDF is only an example input. The product requirement is a general script-to-course-video system, so prompts should not assume a business, company, technology, or strategy topic unless the source requires it.
+
+Consequences:
+- Prompt rules focus on teaching structure, localization, narration, slide readability, and source-shape handling.
+- Tables, lists, formulas, procedures, examples, and comparisons are handled generically.
+- Future renderer layout logic should remain content-pattern based rather than example-topic based.

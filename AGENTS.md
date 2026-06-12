@@ -61,6 +61,7 @@ The current first slice is intentionally dependency-light:
 - `source.md` preserves the normalized source language; downstream course artifacts should use `COURSE_VIDEO_OUTPUT_LANGUAGE`, default `zh-CN`.
 - OpenAI planning includes a course-plan critique/revision pass before PPTX rendering unless disabled.
 - Use staged generation for paid-provider iteration: `--stage plan`, then `--stage slides`, then `--stage all`.
+- Keep prompts and renderers general-purpose for arbitrary course scripts; do not overfit behavior to the sample PDF in `examples/`.
 - The slide renderer writes an editable PPTX deck plus HTML/SVG inspection files before PNG/video export is added.
 - The video module currently provides subtitles; MP4 composition is the next major milestone.
 
