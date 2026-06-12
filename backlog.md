@@ -44,7 +44,10 @@ This backlog tracks progress toward the take-home MVP.
 | Done | Add mock planner | Useful for tests and offline demo. |
 | Done | Save `course_plan.json` | Validates before writing. |
 | Done | Add output language setting | Downstream artifacts after `source.md` default to `zh-CN`. |
-| Doing | Improve planning quality | LangChain migration is complete; next step is source cleanup, validation repair, and slide critique. |
+| Done | Improve planning prompt | Prompt now requires Chinese-by-default teaching output, concept grouping, table handling, concise bullets, and natural narration. |
+| Done | Harden course plan validation | Validates bullet fit, duplicate titles, speaker script presence, and highlight targets. |
+| Todo | Add validation repair pass | Retry/repair invalid LangChain output before failing the run. |
+| Todo | Add slide critique pass | Ask LLM to critique and revise weak slide plans before rendering. |
 
 ## Milestone 3: Slide Rendering
 
@@ -54,6 +57,7 @@ This backlog tracks progress toward the take-home MVP.
 | Done | Implement base slide theme | Readable Chinese typography and professional spacing. |
 | Doing | Render slide images | Current output is HTML/SVG; PNG export is still pending. |
 | Done | Generate PPTX deck | Pipeline writes an editable PowerPoint file under `outputs/<run>/ppt/`. |
+| Done | Improve PPTX baseline design | Added title summary panel and alternating takeaway layout. |
 | Done | Represent highlight targets | Stable `bullet_N` identifiers are included in slides and cues. |
 | Done | Optional PPTX export | Implemented as the primary deck output. |
 
@@ -66,6 +70,7 @@ This backlog tracks progress toward the take-home MVP.
 | Done | Add real TTS provider | MiniMax TTS provider writes per-slide audio files. |
 | Done | Track audio duration | Mock duration estimation is recorded per slide. |
 | Done | Generate SRT subtitles | Uses slide-level timing approximation for MVP. |
+| Done | Add slide-only test path | `--skip-tts` generates source, course plan, PPTX, and inspection slides without audio/subtitles. |
 
 ## Milestone 5: Video Composition
 
@@ -91,4 +96,4 @@ This backlog tracks progress toward the take-home MVP.
 
 ## Current Next Step
 
-Verify OpenAI + MiniMax with real credentials, then add PNG export and real MP4 composition.
+Verify OpenAI + PPTX with `--skip-tts`, then run MiniMax TTS only after slide content is accepted.

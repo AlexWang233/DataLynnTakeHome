@@ -165,3 +165,16 @@ Consequences:
 - The LangChain planner is responsible for translation and teaching-style localization.
 - Mock mode can label scaffolding in Chinese but does not claim to translate source content.
 - TTS receives localized speaker scripts from `course_plan.json`.
+
+## 2026-06-12: Add slide-only real-provider test path
+
+Decision:
+Add `--skip-tts` so real OpenAI planning and PPTX generation can be tested before calling MiniMax.
+
+Reasoning:
+Slide planning quality should be inspected before spending TTS quota. If the deck or narration scripts are weak, generating audio only makes iteration slower and more expensive.
+
+Consequences:
+- Runs with `--skip-tts` do not write audio files or subtitles.
+- `run_report.json` records `tts_provider` as `skipped`.
+- The recommended real-provider workflow is source extraction, OpenAI plan, PPTX review, then TTS.

@@ -69,6 +69,14 @@ python -m course_video_generator generate --input examples/sample-course-script.
 
 Everything after `source.md` is generated in `COURSE_VIDEO_OUTPUT_LANGUAGE`, Chinese by default. `source.md` remains the normalized source extraction for debugging and traceability.
 
+To test real OpenAI planning and PPTX generation before spending TTS quota:
+
+```powershell
+python -m course_video_generator generate --input "examples/Core Departments in Tech Companies.pdf" --output outputs/openai-pptx-check --llm-provider openai --tts-provider minimax --skip-tts
+```
+
+Inspect `course_plan.json` and the generated PPTX first. Run without `--skip-tts` only after the slides and speaker scripts look good.
+
 Run with the provided PDF example:
 
 ```powershell

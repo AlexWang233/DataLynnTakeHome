@@ -13,6 +13,7 @@ from ..models import CoursePlan, Slide
 SLIDE_WIDTH = Inches(16)
 SLIDE_HEIGHT = Inches(9)
 BG = RGBColor(251, 250, 247)
+PANEL = RGBColor(239, 246, 244)
 INK = RGBColor(31, 41, 51)
 MUTED = RGBColor(92, 102, 112)
 ACCENT = RGBColor(31, 122, 104)
@@ -51,6 +52,17 @@ def _add_title_slide(presentation: Presentation, course_plan: CoursePlan) -> Non
     _add_accent_bar(slide)
     _add_textbox(
         slide,
+        "COURSE VIDEO",
+        left=0.95,
+        top=0.75,
+        width=2.5,
+        height=0.3,
+        font_size=11,
+        bold=True,
+        color=ACCENT,
+    )
+    _add_textbox(
+        slide,
         course_plan.course_title,
         left=0.9,
         top=1.6,
@@ -70,6 +82,7 @@ def _add_title_slide(presentation: Presentation, course_plan: CoursePlan) -> Non
         font_size=15,
         color=MUTED,
     )
+    _add_summary_panel(slide, course_plan)
     objective_text = "\n".join(f"- {objective}" for objective in course_plan.learning_objectives[:5])
     _add_textbox(
         slide,
@@ -108,7 +121,10 @@ def _add_content_slide(presentation: Presentation, course_title: str, slide_mode
         bold=True,
         color=INK,
     )
-    _add_bullets(slide, slide_model)
+    if slide_model.slide_number % 3 == 0:
+        _add_takeaway_layout(slide, slide_model)
+    else:
+        _add_bullets(slide, slide_model)
     _add_speaker_notes(slide, slide_model.speaker_script)
     _add_page_marker(slide, slide_model.slide_number)
 
@@ -157,6 +173,83 @@ def _add_bullets(slide, slide_model: Slide) -> None:
             highlight.line.width = Pt(2.5)
 
 
+def _add_takeaway_layout(slide, slide_model: Slide) -> None:
+    panel = slide.shapes.add_shape(1, Inches(0.9), Inches(2.25), Inches(4.35), Inches(4.8))
+    panel.fill.solid()
+    panel.fill.fore_color.rgb = PANEL
+    panel.line.color.rgb = ACCENT
+    panel.line.width = Pt(1)
+    _add_textbox(
+        slide,
+        "核心结论",
+        left=1.18,
+        top=2.55,
+        width=1.7,
+        height=0.35,
+        font_size=15,
+        bold=True,
+        color=ACCENT,
+    )
+    primary = slide_model.bullet_points[0] if slide_model.bullet_points else slide_model.title
+    _add_textbox(
+        slide,
+        primary,
+        left=1.18,
+        top=3.1,
+        width=3.65,
+        height=1.45,
+        font_size=24,
+        bold=True,
+        color=INK,
+    )
+    _add_textbox(
+        slide,
+        _shorten(slide_model.speaker_script, 120),
+        left=1.18,
+        top=4.85,
+        width=3.65,
+        height=1.25,
+        font_size=13,
+        color=MUTED,
+    )
+
+    for index, bullet in enumerate(slide_model.bullet_points[1:4], start=1):
+        y = 2.55 + (index - 1) * 1.25
+        _add_textbox(
+            slide,
+            f"{index:02d}",
+            left=6.0,
+            top=y,
+            width=0.45,
+            height=0.3,
+            font_size=12,
+            bold=True,
+            color=HIGHLIGHT,
+        )
+        _add_textbox(
+            slide,
+            bullet,
+            left=6.55,
+            top=y - 0.04,
+            width=7.2,
+            height=0.55,
+            font_size=20,
+            color=INK,
+        )
+
+
+def _add_summary_panel(slide, course_plan: CoursePlan) -> None:
+    count = len(course_plan.slides)
+    panel = slide.shapes.add_shape(1, Inches(12.1), Inches(1.55), Inches(2.5), Inches(4.8))
+    panel.fill.solid()
+    panel.fill.fore_color.rgb = PANEL
+    panel.line.fill.background()
+    _add_textbox(slide, "SLIDES", 12.45, 2.1, 1.3, 0.25, 10, MUTED, bold=True)
+    _add_textbox(slide, str(count), 12.45, 2.45, 1.2, 0.7, 34, ACCENT, bold=True)
+    _add_textbox(slide, "OUTPUT", 12.45, 3.55, 1.3, 0.25, 10, MUTED, bold=True)
+    _add_textbox(slide, "PPTX\nTTS\nMP4", 12.45, 3.9, 1.6, 1.3, 18, INK)
+
+
 def _add_speaker_notes(slide, speaker_script: str) -> None:
     notes = slide.notes_slide.notes_text_frame
     notes.clear()
@@ -202,6 +295,13 @@ def _add_textbox(
         run.font.size = Pt(font_size)
         run.font.bold = bold
         run.font.color.rgb = color
+
+
+def _shorten(text: str, max_chars: int) -> str:
+    cleaned = " ".join(text.split())
+    if len(cleaned) <= max_chars:
+        return cleaned
+    return cleaned[: max_chars - 1].rstrip() + "..."
 
 
 def _target_index(target: str) -> int | None:

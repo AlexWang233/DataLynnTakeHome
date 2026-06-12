@@ -26,6 +26,7 @@ class GenerateOptions:
     tts_provider: str | None = None
     output_language: str | None = None
     max_slides: int = 6
+    skip_tts: bool = False
 
 
 def generate_course_video_assets(options: GenerateOptions) -> RunReport:
@@ -67,12 +68,16 @@ def generate_course_video_assets(options: GenerateOptions) -> RunReport:
     renderer = HtmlSvgSlideRenderer(slides_dir)
     slide_paths = renderer.render(course_plan)
 
-    tts = _build_tts_provider(tts_provider, settings, audio_dir)
-    audio_assets = [tts.generate(slide) for slide in course_plan.slides]
-    audio_paths = [asset.path for asset in audio_assets]
+    if options.skip_tts:
+        audio_paths = []
+        subtitle_path = None
+    else:
+        tts = _build_tts_provider(tts_provider, settings, audio_dir)
+        audio_assets = [tts.generate(slide) for slide in course_plan.slides]
+        audio_paths = [asset.path for asset in audio_assets]
 
-    subtitle_path = subtitles_dir / "final.srt"
-    write_srt(course_plan.slides, audio_assets, subtitle_path)
+        subtitle_path = subtitles_dir / "final.srt"
+        write_srt(course_plan.slides, audio_assets, subtitle_path)
 
     report = RunReport(
         output_dir=output_dir,
@@ -81,9 +86,9 @@ def generate_course_video_assets(options: GenerateOptions) -> RunReport:
         slide_paths=slide_paths,
         audio_paths=audio_paths,
         subtitle_path=subtitle_path,
-        provider=f"{llm_provider}+{tts_provider}",
+        provider=f"{llm_provider}+{'skipped' if options.skip_tts else tts_provider}",
         llm_provider=llm_provider,
-        tts_provider=tts_provider,
+        tts_provider="skipped" if options.skip_tts else tts_provider,
     )
     (output_dir / "run_report.json").write_text(
         json.dumps(report.to_dict(), ensure_ascii=False, indent=2),

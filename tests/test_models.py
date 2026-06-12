@@ -14,7 +14,7 @@ class ModelTests(unittest.TestCase):
                     title="Intro",
                     layout="title_and_bullets",
                     bullet_points=["One key idea"],
-                    speaker_script="Speaker script",
+                    speaker_script="This speaker script has enough detail for narration.",
                     highlight_cues=[
                         HighlightCue(start_ratio=0.0, end_ratio=0.5, target="bullet_1", label="One key idea")
                     ],
@@ -28,14 +28,14 @@ class ModelTests(unittest.TestCase):
         plan = CoursePlan(
             course_title="Demo",
             audience="Learners",
-            learning_objectives=[],
+            learning_objectives=["Learn the flow"],
             slides=[
                 Slide(
                     slide_number=2,
                     title="Intro",
                     layout="title_and_bullets",
                     bullet_points=["One key idea"],
-                    speaker_script="Speaker script",
+                    speaker_script="This speaker script has enough detail for narration.",
                 )
             ],
         )

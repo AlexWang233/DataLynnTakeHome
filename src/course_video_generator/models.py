@@ -47,12 +47,26 @@ class Slide:
             raise ValueError("slide_number must be positive")
         if not self.title.strip():
             raise ValueError("slide title is required")
+        if len(self.title.strip()) > 80:
+            raise ValueError("slide title is too long for a presentation slide")
         if not self.bullet_points:
             raise ValueError("slide must contain at least one bullet point")
+        if len(self.bullet_points) > 4:
+            raise ValueError("slide must contain at most four bullet points")
+        for bullet in self.bullet_points:
+            if not bullet.strip():
+                raise ValueError("slide bullet points cannot be empty")
+            if len(bullet.strip()) > 120:
+                raise ValueError("slide bullet point is too long")
         if not self.speaker_script.strip():
             raise ValueError("speaker_script is required")
+        if len(self.speaker_script.strip()) < 20:
+            raise ValueError("speaker_script is too short")
+        valid_targets = {f"bullet_{index}" for index in range(1, len(self.bullet_points) + 1)}
         for cue in self.highlight_cues:
             cue.validate()
+            if cue.target not in valid_targets:
+                raise ValueError(f"highlight target {cue.target!r} does not match an existing bullet")
 
     @classmethod
     def from_dict(cls, data: dict[str, Any]) -> "Slide":
@@ -80,12 +94,21 @@ class CoursePlan:
     def validate(self) -> None:
         if not self.course_title.strip():
             raise ValueError("course_title is required")
+        if not self.audience.strip():
+            raise ValueError("audience is required")
+        if not self.learning_objectives:
+            raise ValueError("course plan must contain learning objectives")
         if not self.slides:
             raise ValueError("course plan must contain at least one slide")
+        if len(self.slides) > 12:
+            raise ValueError("course plan should not exceed 12 slides")
         expected = list(range(1, len(self.slides) + 1))
         actual = [slide.slide_number for slide in self.slides]
         if actual != expected:
             raise ValueError(f"slide numbers must be sequential: expected {expected}, got {actual}")
+        titles = [slide.title.strip() for slide in self.slides]
+        if len(set(titles)) != len(titles):
+            raise ValueError("slide titles must be unique")
         for slide in self.slides:
             slide.validate()
 
@@ -120,7 +143,7 @@ class RunReport:
     presentation_path: Path | None
     slide_paths: list[Path]
     audio_paths: list[Path]
-    subtitle_path: Path
+    subtitle_path: Path | None
     provider: str
     llm_provider: str = ""
     tts_provider: str = ""
@@ -132,7 +155,7 @@ class RunReport:
             "presentation_path": str(self.presentation_path) if self.presentation_path else None,
             "slide_paths": [str(path) for path in self.slide_paths],
             "audio_paths": [str(path) for path in self.audio_paths],
-            "subtitle_path": str(self.subtitle_path),
+            "subtitle_path": str(self.subtitle_path) if self.subtitle_path else None,
             "provider": self.provider,
             "llm_provider": self.llm_provider or self.provider,
             "tts_provider": self.tts_provider or self.provider,

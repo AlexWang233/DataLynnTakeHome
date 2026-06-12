@@ -29,6 +29,27 @@ class PipelineTests(unittest.TestCase):
             self.assertTrue(any(path.suffix == ".svg" for path in report.slide_paths))
             self.assertTrue(report.audio_paths[0].exists())
 
+    def test_generate_course_video_assets_can_skip_tts(self):
+        with tempfile.TemporaryDirectory() as temp_dir:
+            tmp_path = Path(temp_dir)
+            input_path = tmp_path / "script.md"
+            input_path.write_text("# Demo\n\nThis is a sample teaching script.", encoding="utf-8")
+
+            report = generate_course_video_assets(
+                GenerateOptions(
+                    input_path=input_path,
+                    output_dir=tmp_path / "out",
+                    provider="mock",
+                    skip_tts=True,
+                )
+            )
+
+            self.assertTrue(report.course_plan_path.exists())
+            self.assertIsNotNone(report.presentation_path)
+            self.assertTrue(report.presentation_path.exists())
+            self.assertEqual(report.audio_paths, [])
+            self.assertIsNone(report.subtitle_path)
+
     def test_provider_builders_keep_mock_path_available(self):
         settings = Settings()
 

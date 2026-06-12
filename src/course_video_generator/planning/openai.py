@@ -20,6 +20,8 @@ COURSE_PLAN_SCHEMA: dict[str, Any] = {
         },
         "learning_objectives": {
             "type": "array",
+            "minItems": 3,
+            "maxItems": 5,
             "items": {"type": "string"},
             "description": "Three to five concrete learning objectives.",
         },
@@ -46,7 +48,7 @@ COURSE_PLAN_SCHEMA: dict[str, Any] = {
                     },
                     "speaker_script": {
                         "type": "string",
-                        "description": "Natural narration script for this slide.",
+                        "description": "Natural narration script for this slide, suitable for TTS.",
                     },
                     "visual_notes": {
                         "type": "string",
@@ -98,24 +100,33 @@ SYSTEM_PROMPT = """You are a senior instructional designer and course video prod
 Your job is to transform source material into a high-quality PPT-style course video plan.
 Do not dump source paragraphs into slides. Teach the material.
 Create a coherent learning flow with concise slide titles, clean bullet points, natural narration, and highlight cues.
+You are optimizing for a reviewer who will inspect the PPTX and listen to Chinese narration.
 """
 
 
 USER_PROMPT = """Create a course plan for a course explanation video.
 
 Planning rules:
-- Use at most {max_slides} slides.
+- Create 6-10 teaching slides unless the source is very short. Never exceed {max_slides} slides.
 - Generate all user-facing outputs in this language: {output_language}.
 - This language applies to course_title, audience, learning_objectives, slide titles, bullet points, speaker scripts, visual notes, and highlight labels.
 - If the source material is in another language, translate and teach it naturally in {output_language}; do not preserve the source language by default.
 - Keep company names, product names, and technical terms in their common industry form when translation would reduce clarity.
-- Prefer concept grouping over page-by-page summarization.
-- Each slide needs 2-4 concise bullet points.
-- Bullet points should be short enough to fit on a PPT slide.
-- Speaker scripts should sound like a teacher explaining the slide, not like copied source text.
+- Prefer concept grouping over page-by-page summarization. Never create slides named after page numbers.
+- Each slide must teach exactly one clear idea or claim.
+- Slide titles should be claims or teaching points, not vague labels.
+- Each slide needs 2-4 concise bullet points. Each bullet should be under 32 Chinese characters or 14 English words.
+- Do not copy full source sentences into bullets. Rewrite, compress, and structure.
+- Speaker scripts should be 80-160 Chinese characters when {output_language} is Chinese, with natural pauses and a teaching tone.
+- Speaker scripts must explain the bullets rather than simply reading them.
+- If source tables appear, turn them into either a comparison slide or concise takeaways.
+- Remove page numbers, headers, footers, duplicated fragments, and extraction artifacts.
 - Use highlight cues to guide the video stage toward the current bullet.
 - highlight_cues targets must match bullet ids: bullet_1, bullet_2, bullet_3, bullet_4.
+- Every bullet should have one matching highlight cue when practical.
 - Slide numbers must start at 1 and be sequential.
+- Avoid generic objectives such as "understand the workflow" unless they are actually in the source.
+- Return polished content ready for PowerPoint and TTS.
 
 Source material:
 {script_text}

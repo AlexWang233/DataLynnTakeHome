@@ -46,6 +46,11 @@ def build_parser() -> argparse.ArgumentParser:
         default=None,
         help="Language for generated course_plan, PPTX, subtitles, and TTS after source.md. Defaults to COURSE_VIDEO_OUTPUT_LANGUAGE or zh-CN.",
     )
+    generate.add_argument(
+        "--skip-tts",
+        action="store_true",
+        help="Generate source, course_plan, PPTX, and inspection slides without audio/subtitles.",
+    )
 
     return parser
 
@@ -63,13 +68,14 @@ def main(argv: list[str] | None = None) -> int:
             tts_provider=args.tts_provider,
             output_language=args.output_language,
             max_slides=args.max_slides,
+            skip_tts=args.skip_tts,
         )
         report = generate_course_video_assets(options)
         print(f"Generated course assets in: {report.output_dir}")
         print(f"Course plan: {report.course_plan_path}")
         print(f"PPTX: {report.presentation_path}")
         print(f"Slides: {len(report.slide_paths)}")
-        print(f"Subtitles: {report.subtitle_path}")
+        print(f"Subtitles: {report.subtitle_path or 'skipped'}")
         return 0
 
     parser.print_help()
