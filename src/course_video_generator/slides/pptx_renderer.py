@@ -4,6 +4,7 @@ from pathlib import Path
 
 from pptx import Presentation
 from pptx.dml.color import RGBColor
+from pptx.enum.shapes import MSO_CONNECTOR
 from pptx.enum.text import PP_ALIGN, MSO_AUTO_SIZE
 from pptx.util import Inches, Pt
 
@@ -126,6 +127,18 @@ def _add_content_slide(presentation: Presentation, course_title: str, slide_mode
         _add_comparison_layout(slide, slide_model)
     elif layout == "ranking":
         _add_ranking_layout(slide, slide_model)
+    elif layout == "process":
+        _add_process_layout(slide, slide_model)
+    elif layout == "metric_cards":
+        _add_metric_cards_layout(slide, slide_model)
+    elif layout == "node_map":
+        _add_node_map_layout(slide, slide_model)
+    elif layout == "funnel":
+        _add_funnel_layout(slide, slide_model)
+    elif layout == "quadrant":
+        _add_quadrant_layout(slide, slide_model)
+    elif layout == "summary":
+        _add_summary_layout(slide, slide_model)
     elif layout == "takeaway":
         _add_takeaway_layout(slide, slide_model)
     else:
@@ -151,7 +164,8 @@ def _add_accent_bar(slide) -> None:
 def _add_bullets(slide, slide_model: Slide) -> None:
     top = 2.45
     for index, bullet in enumerate(slide_model.bullet_points[:4], start=1):
-        y = top + (index - 1) * 1.0
+        detail = _detail_for(slide_model, index)
+        y = top + (index - 1) * (1.12 if slide_model.detail_points else 1.0)
         dot = slide.shapes.add_shape(9, Inches(1.0), Inches(y + 0.12), Inches(0.12), Inches(0.12))
         dot.fill.solid()
         dot.fill.fore_color.rgb = HIGHLIGHT
@@ -166,6 +180,17 @@ def _add_bullets(slide, slide_model: Slide) -> None:
             font_size=21,
             color=INK,
         )
+        if detail:
+            _add_textbox(
+                slide,
+                detail,
+                left=1.42,
+                top=y + 0.52,
+                width=11.5,
+                height=0.36,
+                font_size=13,
+                color=MUTED,
+            )
 
     if slide_model.highlight_cues:
         cue = slide_model.highlight_cues[0]
@@ -233,12 +258,12 @@ def _add_takeaway_layout(slide, slide_model: Slide) -> None:
         )
         _add_textbox(
             slide,
-            bullet,
+            _combine_bullet_and_detail(slide_model, index + 1, bullet),
             left=6.55,
             top=y - 0.04,
             width=7.2,
-            height=0.55,
-            font_size=20,
+            height=0.72,
+            font_size=18,
             color=INK,
         )
 
@@ -256,12 +281,15 @@ def _add_summary_panel(slide, course_plan: CoursePlan) -> None:
 
 
 def _add_comparison_layout(slide, slide_model: Slide) -> None:
-    items = [_split_comparison_item(item) for item in slide_model.bullet_points[:4]]
+    items = [
+        _split_comparison_item(item)
+        for item in _visual_items(slide_model, max_items=4, combine_details=True)
+    ]
     left = 0.95
     top = 2.35
     row_height = 0.95
-    _add_textbox(slide, "对象", left, top - 0.42, 2.6, 0.28, 12, ACCENT, bold=True)
-    _add_textbox(slide, "关键要点", left + 3.1, top - 0.42, 9.0, 0.28, 12, ACCENT, bold=True)
+    _add_textbox(slide, _visual_title(slide_model, "Object"), left, top - 0.42, 2.6, 0.28, 12, ACCENT, bold=True)
+    _add_textbox(slide, "Key Point", left + 3.1, top - 0.42, 9.0, 0.28, 12, ACCENT, bold=True)
     for index, (label, detail) in enumerate(items):
         y = top + index * row_height
         band = slide.shapes.add_shape(1, Inches(left), Inches(y), Inches(12.8), Inches(0.72))
@@ -276,17 +304,181 @@ def _add_comparison_layout(slide, slide_model: Slide) -> None:
 def _add_ranking_layout(slide, slide_model: Slide) -> None:
     left = 0.95
     top = 2.35
-    for index, bullet in enumerate(slide_model.bullet_points[:4], start=1):
+    for index, bullet in enumerate(_visual_items(slide_model, max_items=4, combine_details=True), start=1):
         y = top + (index - 1) * 0.98
         marker = slide.shapes.add_shape(9, Inches(left), Inches(y), Inches(0.52), Inches(0.52))
         marker.fill.solid()
         marker.fill.fore_color.rgb = HIGHLIGHT if index == 1 else ACCENT
         marker.line.fill.background()
         _add_textbox(slide, str(index), left + 0.13, y + 0.11, 0.25, 0.2, 12, RGBColor(255, 255, 255), bold=True)
-        _add_textbox(slide, bullet, left + 0.8, y - 0.02, 11.8, 0.55, 21, INK, bold=index == 1)
+        _add_textbox(
+            slide,
+            bullet,
+            left + 0.8,
+            y - 0.02,
+            11.8,
+            0.72,
+            19,
+            INK,
+            bold=index == 1,
+        )
+
+
+def _add_process_layout(slide, slide_model: Slide) -> None:
+    items = _visual_items(slide_model, max_items=4)
+    count = min(4, len(items))
+    left = 0.95
+    top = 2.5
+    width = 12.7 / max(1, count)
+    for index, bullet in enumerate(items[:count], start=1):
+        x = left + (index - 1) * width
+        marker = slide.shapes.add_shape(9, Inches(x), Inches(top), Inches(0.54), Inches(0.54))
+        marker.fill.solid()
+        marker.fill.fore_color.rgb = HIGHLIGHT if index == 1 else ACCENT
+        marker.line.fill.background()
+        _add_textbox(slide, str(index), x + 0.15, top + 0.11, 0.25, 0.2, 12, RGBColor(255, 255, 255), bold=True)
+        if index < count:
+            line = slide.shapes.add_shape(1, Inches(x + 0.62), Inches(top + 0.25), Inches(width - 0.75), Inches(0.03))
+            line.fill.solid()
+            line.fill.fore_color.rgb = ACCENT
+            line.line.fill.background()
+        _add_textbox(slide, bullet, x, top + 0.85, width - 0.25, 0.65, 18, INK, bold=True)
+        detail = _detail_for(slide_model, index)
+        if detail:
+            _add_textbox(slide, detail, x, top + 1.62, width - 0.25, 0.9, 12, MUTED)
+
+
+def _add_summary_layout(slide, slide_model: Slide) -> None:
+    _add_takeaway_layout(slide, slide_model)
+
+
+def _add_metric_cards_layout(slide, slide_model: Slide) -> None:
+    items = _visual_items(slide_model, max_items=4, combine_details=True)
+    left = 0.95
+    top = 2.35
+    card_width = 6.1
+    card_height = 1.45
+    for index, item in enumerate(items, start=1):
+        row = (index - 1) // 2
+        col = (index - 1) % 2
+        x = left + col * 6.55
+        y = top + row * 1.75
+        card = slide.shapes.add_shape(1, Inches(x), Inches(y), Inches(card_width), Inches(card_height))
+        card.fill.solid()
+        card.fill.fore_color.rgb = PANEL if index != 1 else RGBColor(232, 244, 240)
+        card.line.color.rgb = ACCENT if index == 1 else RGBColor(218, 226, 224)
+        card.line.width = Pt(1.0 if index == 1 else 0.5)
+        _add_textbox(slide, f"{index:02d}", x + 0.28, y + 0.22, 0.5, 0.28, 12, HIGHLIGHT, bold=True)
+        _add_textbox(slide, item, x + 0.9, y + 0.22, card_width - 1.2, 0.86, 17, INK, bold=index == 1)
+
+
+def _add_node_map_layout(slide, slide_model: Slide) -> None:
+    items = _visual_items(slide_model, max_items=6)
+    center_label = _visual_title(slide_model, slide_model.title)
+    center = slide.shapes.add_shape(9, Inches(6.25), Inches(3.25), Inches(2.1), Inches(1.0))
+    center.fill.solid()
+    center.fill.fore_color.rgb = ACCENT
+    center.line.fill.background()
+    _add_textbox(slide, _shorten(center_label, 28), 6.52, 3.52, 1.55, 0.34, 13, RGBColor(255, 255, 255), bold=True)
+
+    positions = [
+        (1.0, 2.45),
+        (4.0, 5.35),
+        (7.05, 5.55),
+        (10.1, 5.35),
+        (12.3, 2.45),
+        (4.25, 2.0),
+    ]
+    for index, item in enumerate(items[:6]):
+        x, y = positions[index]
+        _add_connector(slide, x + 1.22, y + 0.43, 7.3, 3.75)
+        node = slide.shapes.add_shape(1, Inches(x), Inches(y), Inches(2.45), Inches(0.86))
+        node.fill.solid()
+        node.fill.fore_color.rgb = PANEL
+        node.line.color.rgb = RGBColor(204, 217, 214)
+        node.line.width = Pt(0.7)
+        _add_textbox(slide, item, x + 0.18, y + 0.18, 2.05, 0.38, 13, INK, bold=index == 0)
+
+    if slide_model.visual.note:
+        _add_textbox(slide, slide_model.visual.note, 1.0, 6.75, 12.6, 0.38, 12, MUTED)
+
+
+def _add_funnel_layout(slide, slide_model: Slide) -> None:
+    items = _visual_items(slide_model, max_items=5)
+    left = 2.05
+    top = 2.35
+    for index, item in enumerate(items, start=1):
+        width = 10.8 - (index - 1) * 1.35
+        x = left + (10.8 - width) / 2
+        y = top + (index - 1) * 0.76
+        layer = slide.shapes.add_shape(1, Inches(x), Inches(y), Inches(width), Inches(0.58))
+        layer.fill.solid()
+        layer.fill.fore_color.rgb = HIGHLIGHT if index == 1 else (ACCENT if index % 2 else PANEL)
+        layer.line.fill.background()
+        text_color = RGBColor(255, 255, 255) if index in {1, 3, 5} else INK
+        _add_textbox(slide, item, x + 0.25, y + 0.13, width - 0.5, 0.28, 13, text_color, bold=index == 1)
+
+
+def _add_quadrant_layout(slide, slide_model: Slide) -> None:
+    items = _visual_items(slide_model, max_items=4, combine_details=True)
+    x0 = 1.4
+    y0 = 2.35
+    width = 11.9
+    height = 4.35
+    frame = slide.shapes.add_shape(1, Inches(x0), Inches(y0), Inches(width), Inches(height))
+    frame.fill.background()
+    frame.line.color.rgb = RGBColor(204, 217, 214)
+    frame.line.width = Pt(1)
+    _add_connector(slide, x0 + width / 2, y0 + 0.15, x0 + width / 2, y0 + height - 0.15)
+    _add_connector(slide, x0 + 0.15, y0 + height / 2, x0 + width - 0.15, y0 + height / 2)
+
+    labels = slide_model.visual.relationships[:2]
+    if labels:
+        _add_textbox(slide, labels[0], x0 + width - 2.4, y0 + height + 0.15, 2.3, 0.28, 11, MUTED)
+    if len(labels) > 1:
+        _add_textbox(slide, labels[1], x0 - 0.05, y0 - 0.35, 2.3, 0.28, 11, MUTED)
+
+    positions = [
+        (x0 + 0.55, y0 + 0.45),
+        (x0 + width / 2 + 0.55, y0 + 0.45),
+        (x0 + 0.55, y0 + height / 2 + 0.4),
+        (x0 + width / 2 + 0.55, y0 + height / 2 + 0.4),
+    ]
+    for index, item in enumerate(items[:4]):
+        x, y = positions[index]
+        _add_textbox(slide, item, x, y, width / 2 - 1.0, 0.75, 15, INK, bold=True)
 
 
 def _choose_content_layout(slide_model: Slide) -> str:
+    visual_type = slide_model.visual.type
+    visual_map = {
+        "comparison_table": "comparison",
+        "process_flow": "process",
+        "timeline": "process",
+        "ranking": "ranking",
+        "metric_cards": "metric_cards",
+        "hierarchy": "node_map",
+        "ecosystem": "node_map",
+        "architecture": "node_map",
+        "funnel": "funnel",
+        "quadrant": "quadrant",
+        "illustration": "takeaway",
+    }
+    if visual_type in visual_map:
+        return visual_map[visual_type]
+
+    explicit = slide_model.layout
+    if explicit in {"comparison", "ranking", "key_takeaway", "process_steps", "summary", "title_and_bullets"}:
+        if explicit == "key_takeaway":
+            return "takeaway"
+        if explicit == "process_steps":
+            return "process"
+        if explicit == "summary":
+            return "summary"
+        if explicit == "title_and_bullets":
+            return "bullets"
+        return explicit
+
     joined = " ".join(slide_model.bullet_points).lower()
     comparison_like = sum(1 for item in slide_model.bullet_points if ":" in item or "：" in item)
     if comparison_like >= 2:
@@ -298,6 +490,19 @@ def _choose_content_layout(slide_model: Slide) -> str:
     return "bullets"
 
 
+def _detail_for(slide_model: Slide, index: int) -> str:
+    if 0 <= index - 1 < len(slide_model.detail_points):
+        return slide_model.detail_points[index - 1]
+    return ""
+
+
+def _combine_bullet_and_detail(slide_model: Slide, index: int, bullet: str) -> str:
+    detail = _detail_for(slide_model, index)
+    if not detail:
+        return bullet
+    return f"{bullet}: {detail}"
+
+
 def _split_comparison_item(item: str) -> tuple[str, str]:
     for separator in ("：", ":"):
         if separator in item:
@@ -307,6 +512,33 @@ def _split_comparison_item(item: str) -> tuple[str, str]:
     if len(words) == 2 and len(words[0]) <= 18:
         return words[0], words[1]
     return "要点", item
+
+
+def _visual_items(slide_model: Slide, max_items: int, combine_details: bool = False) -> list[str]:
+    if slide_model.visual.items:
+        return slide_model.visual.items[:max_items]
+    if combine_details:
+        return [
+            _combine_bullet_and_detail(slide_model, index, bullet)
+            for index, bullet in enumerate(slide_model.bullet_points[:max_items], start=1)
+        ]
+    return slide_model.bullet_points[:max_items]
+
+
+def _visual_title(slide_model: Slide, fallback: str) -> str:
+    return slide_model.visual.title.strip() or fallback
+
+
+def _add_connector(slide, x1: float, y1: float, x2: float, y2: float) -> None:
+    line = slide.shapes.add_connector(
+        MSO_CONNECTOR.STRAIGHT,
+        Inches(x1),
+        Inches(y1),
+        Inches(x2),
+        Inches(y2),
+    )
+    line.line.color.rgb = RGBColor(204, 217, 214)
+    line.line.width = Pt(1)
 
 
 def _add_speaker_notes(slide, speaker_script: str) -> None:

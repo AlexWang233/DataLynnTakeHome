@@ -26,6 +26,7 @@ course script
 - Data validation: typed Python models for the course plan, slides, narration, and render instructions, with Pydantic still available as a future hardening step
 - LLM workflow: LangChain-managed planning chain, with `mock` and `openai` providers implemented
 - Slide generation: editable PPTX deck as the primary deliverable, with HTML/CSS and SVG inspection outputs retained as optional intermediates
+- Visual structure: each planned slide can declare a renderer-facing `visual.type` such as comparison table, process flow, hierarchy, ecosystem, architecture map, timeline, ranking, funnel, quadrant, metric cards, or illustration
 - Visual guidance: per-slide highlight metadata rendered as orange boxes or focus regions during video composition
 - TTS: provider adapter interface, with `mock` and `minimax` implemented
 - Video: FFmpeg for stable composition, with MoviePy as a Python orchestration layer if useful
@@ -54,6 +55,7 @@ Turns the script into a structured course plan.
 
 Responsibilities:
 - Use LangChain prompt composition and structured output for course outline, slide titles, bullet points, speaker scripts, and highlight cues.
+- Select structured visual intents for each slide so PPTX output is not biased toward title-and-bullet pages.
 - Generate course plans in the configured output language, Chinese by default.
 - Support OpenAI through LangChain `ChatOpenAI` for real course planning.
 - Validate the response against Pydantic schemas.
@@ -67,7 +69,7 @@ Renders slide visuals from the structured plan.
 Responsibilities:
 - Convert slide models into an editable PowerPoint deck.
 - Optionally render HTML/CSS pages or PPT-style inspection files.
-- Render title, bullets, diagrams, and visual hierarchy.
+- Render title, bullets, sub-bullets, tables, flows, node maps, cards, funnels, quadrants, diagrams, and visual hierarchy.
 - Render highlight regions as metadata and/or overlay layers.
 - Export slide PNGs and optionally HTML files for inspection.
 
@@ -124,6 +126,14 @@ python -m course_video_generator generate --input examples/sample-course-script.
   "title": "string",
   "layout": "title_and_bullets",
   "bullet_points": ["string"],
+  "detail_points": ["string"],
+  "visual": {
+    "type": "comparison_table",
+    "title": "string",
+    "items": ["string"],
+    "relationships": ["string"],
+    "note": "string"
+  },
   "speaker_script": "string",
   "visual_notes": "string",
   "highlight_cues": [

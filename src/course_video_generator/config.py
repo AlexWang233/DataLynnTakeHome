@@ -28,6 +28,7 @@ class Settings:
     default_voice: str = "zh-CN-course"
     openai_api_key: str = ""
     openai_model: str = "gpt-4.1-mini"
+    openai_timeout_seconds: int = 120
     minimax_api_key: str = ""
     minimax_group_id: str = ""
     minimax_model: str = "speech-02-hd"
@@ -46,6 +47,7 @@ class Settings:
             default_voice=os.getenv("COURSE_VIDEO_DEFAULT_VOICE", "zh-CN-course"),
             openai_api_key=os.getenv("OPENAI_API_KEY", ""),
             openai_model=os.getenv("OPENAI_MODEL", "gpt-4.1-mini"),
+            openai_timeout_seconds=int(os.getenv("OPENAI_TIMEOUT_SECONDS", "120")),
             minimax_api_key=os.getenv("MINIMAX_API_KEY", ""),
             minimax_group_id=os.getenv("MINIMAX_GROUP_ID", ""),
             minimax_model=os.getenv("MINIMAX_MODEL", "speech-02-hd"),

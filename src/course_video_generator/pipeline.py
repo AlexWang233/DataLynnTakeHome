@@ -140,6 +140,7 @@ def _build_planner(
             output_language=output_language or settings.output_language,
             enable_revision=settings.enable_plan_revision if enable_plan_revision is None else enable_plan_revision,
             artifact_dir=planning_dir,
+            request_timeout=settings.openai_timeout_seconds,
         )
     raise ValueError(f"Unsupported LLM provider: {provider}")
 

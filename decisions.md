@@ -191,6 +191,20 @@ Consequences:
 - OpenAI planning uses an additional LLM call by default.
 - `COURSE_VIDEO_ENABLE_PLAN_REVISION=false` or `--no-plan-revision` disables the extra pass.
 - If validation still fails, the planner attempts one structured repair call with the validation error.
+- If revision times out or fails, the planner records the error and uses the draft when it validates.
+
+## 2026-06-12: Support explicit slide layout variety
+
+Decision:
+Extend the course-plan schema with explicit layout choices and optional one-to-one `detail_points`.
+
+Reasoning:
+Repeated title-and-bullet slides make the generated PPTX feel bland. Asking the LLM to choose slide layouts gives the renderer better semantic information than keyword heuristics alone.
+
+Consequences:
+- Supported layouts include bullet, key takeaway, process, comparison, ranking, and summary styles.
+- PPTX rendering can create sub-bullets/detail text and more varied slide structures.
+- Renderer heuristics remain as a fallback, but explicit plan metadata should drive layout.
 
 ## 2026-06-12: Add staged generation
 
@@ -217,3 +231,17 @@ Consequences:
 - Prompt rules focus on teaching structure, localization, narration, slide readability, and source-shape handling.
 - Tables, lists, formulas, procedures, examples, and comparisons are handled generically.
 - Future renderer layout logic should remain content-pattern based rather than example-topic based.
+
+## 2026-06-12: Add structured visual intent to slide plans
+
+Decision:
+Extend each slide with a `visual` object whose `type` can request comparison tables, process flows, hierarchies, ecosystems, architecture maps, timelines, rankings, funnels, quadrants, metric cards, illustration-style takeaways, or no visual.
+
+Reasoning:
+The previous schema centered on `bullet_points` and `detail_points`, which biased both the LLM and renderer toward title-and-bullet slides. A structured visual contract gives the planner a place to express relationships, sequences, categories, and tradeoffs before PPTX rendering.
+
+Consequences:
+- `layout` remains as a broad compatibility hint, but `visual.type` is the primary renderer signal for richer PPTX layouts.
+- OpenAI planning now requires a visual object for every slide.
+- PPTX rendering can draw cards, node maps, funnels, quadrants, flows, rankings, and comparison tables from `visual.items`.
+- Old plans without `visual` still load with `visual.type = "none"`.

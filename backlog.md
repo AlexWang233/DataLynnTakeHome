@@ -49,6 +49,8 @@ This backlog tracks progress toward the take-home MVP.
 | Done | Add validation repair pass | OpenAI planner does one structured repair call if validation fails. |
 | Done | Add slide critique pass | OpenAI planner can critique and revise the first course plan before rendering. |
 | Done | Save planning artifacts | Planning stage writes draft/revised/repaired/final plan artifacts when available. |
+| Done | Add revision timeout fallback | Slow/failed revision records an error and falls back to a valid draft plan. |
+| Done | Add structured visual intent schema | Slides now include `visual.type`, items, relationships, and notes for renderer-facing non-bullet layouts. |
 
 ## Milestone 3: Slide Rendering
 
@@ -60,6 +62,8 @@ This backlog tracks progress toward the take-home MVP.
 | Done | Generate PPTX deck | Pipeline writes an editable PowerPoint file under `outputs/<run>/ppt/`. |
 | Done | Improve PPTX baseline design | Added title summary panel and alternating takeaway layout. |
 | Done | Add adaptive PPTX layouts | Renderer can choose bullet, takeaway, comparison, and ranking layouts from slide content. |
+| Done | Add richer slide schema | Plans can request bullet, key-takeaway, process, comparison, ranking, and summary layouts with aligned detail points. |
+| Done | Render structured visual types | PPTX renderer supports visual-driven comparison tables, flows/timelines, rankings, metric cards, node maps, funnels, and quadrants. |
 | Done | Represent highlight targets | Stable `bullet_N` identifiers are included in slides and cues. |
 | Done | Optional PPTX export | Implemented as the primary deck output. |
 
@@ -99,4 +103,4 @@ This backlog tracks progress toward the take-home MVP.
 
 ## Current Next Step
 
-Verify OpenAI with `--stage plan`, then PPTX with `--stage slides`, then run MiniMax TTS only after slide content is accepted.
+Run a fresh OpenAI `--stage slides` pass and inspect `course_plan.json` visual types plus the generated PPTX before spending MiniMax TTS quota.

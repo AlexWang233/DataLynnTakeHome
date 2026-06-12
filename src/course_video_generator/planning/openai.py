@@ -40,13 +40,72 @@ COURSE_PLAN_SCHEMA: dict[str, Any] = {
                     },
                     "layout": {
                         "type": "string",
-                        "enum": ["title_and_bullets"],
+                        "enum": [
+                            "title_and_bullets",
+                            "key_takeaway",
+                            "process_steps",
+                            "comparison",
+                            "ranking",
+                            "summary",
+                        ],
+                        "description": "Choose the slide layout that best teaches the content.",
                     },
                     "bullet_points": {
                         "type": "array",
                         "minItems": 2,
                         "maxItems": 4,
                         "items": {"type": "string"},
+                    },
+                    "detail_points": {
+                        "type": "array",
+                        "maxItems": 4,
+                        "items": {"type": "string"},
+                        "description": "Optional one-to-one meaningful sub-bullets/details for each bullet point. Use empty array if not needed; do not return empty strings.",
+                    },
+                    "visual": {
+                        "type": "object",
+                        "description": "Structured visual intent for PPTX rendering. Use this to avoid default bullet-only slides.",
+                        "properties": {
+                            "type": {
+                                "type": "string",
+                                "enum": [
+                                    "none",
+                                    "comparison_table",
+                                    "process_flow",
+                                    "hierarchy",
+                                    "ecosystem",
+                                    "architecture",
+                                    "timeline",
+                                    "ranking",
+                                    "funnel",
+                                    "quadrant",
+                                    "metric_cards",
+                                    "illustration",
+                                ],
+                                "description": "Primary visual form for this slide.",
+                            },
+                            "title": {
+                                "type": "string",
+                                "description": "Short caption or heading for the visual object.",
+                            },
+                            "items": {
+                                "type": "array",
+                                "maxItems": 8,
+                                "items": {"type": "string"},
+                                "description": "Labels, steps, nodes, rows, cards, timeline points, quadrant labels, or funnel layers used by the visual.",
+                            },
+                            "relationships": {
+                                "type": "array",
+                                "maxItems": 8,
+                                "items": {"type": "string"},
+                                "description": "Optional connectors, axes, lanes, contrasts, dependencies, or directional relationships between visual items.",
+                            },
+                            "note": {
+                                "type": "string",
+                                "description": "Short rendering note that explains what the visual should emphasize.",
+                            },
+                        },
+                        "required": ["type", "title", "items", "relationships", "note"],
                     },
                     "speaker_script": {
                         "type": "string",
@@ -87,6 +146,8 @@ COURSE_PLAN_SCHEMA: dict[str, Any] = {
                     "layout",
                     "bullet_points",
                     "speaker_script",
+                    "detail_points",
+                    "visual",
                     "visual_notes",
                     "highlight_cues",
                 ],
@@ -124,6 +185,34 @@ Planning rules:
 - Speaker scripts must explain the bullets rather than simply reading them.
 - Choose a teaching structure appropriate to the source, such as concepts, definitions, steps, examples, comparisons, practice points, misconceptions, or summaries.
 - If source tables, lists, formulas, procedures, examples, or comparisons appear, convert them into suitable teaching slides rather than copying the raw structure blindly.
+- Choose varied slide layouts when useful:
+  - title_and_bullets for ordinary concept explanation
+  - key_takeaway for one big idea plus supporting evidence
+  - process_steps for workflows, procedures, sequences, or stages
+  - comparison for tables, contrasts, pros/cons, categories, or side-by-side examples
+  - ranking for tiers, priorities, importance, or ordered lists
+  - summary for final recap or synthesis
+- Use detail_points when a slide needs sub-bullets or short explanations under each main point. If used, detail_points must align one-to-one with bullet_points.
+- Do not return detail_points as empty strings. Use a meaningful detail for every bullet, or return an empty array.
+- Every slide must include a visual object with a visual.type.
+- Do not default visual.type to none unless the slide truly works best as plain text.
+- Choose visual.type based on the shape of the source content:
+  - comparison_table for contrasts, pros/cons, categories, before/after, or table-like material
+  - process_flow for workflows, procedures, methods, or cause-effect sequences
+  - hierarchy for layered concepts, taxonomies, org-like structures, or prerequisites
+  - ecosystem for groups of actors, departments, tools, stakeholders, or interacting parts
+  - architecture for system, component, platform, or dependency structures
+  - timeline for chronological development, phases, or milestones
+  - ranking for priority, importance, maturity, risk, or ordered tiers
+  - funnel for narrowing, filtering, conversion, selection, or progressive focus
+  - quadrant for two-axis tradeoffs, categories, decision matrices, or positioning
+  - metric_cards for key numbers, facts, principles, or compact evidence cards
+  - illustration for metaphorical or example-led slides that need a visual scene
+- Populate visual.items with the labels, steps, nodes, cards, rows, or quadrant names the PPTX renderer should draw.
+- Use visual.relationships for axes, connectors, pairings, or flow relationships when helpful; otherwise return an empty array.
+- For plans with 6 or more slides, at least half of the slides should use visual.type other than none when the source supports it.
+- When the plan has 6 or more slides, at least three slides should use layouts other than title_and_bullets.
+- For title_and_bullets slides, use detail_points when the main bullets would otherwise feel too thin or bland.
 - Remove page numbers, headers, footers, duplicated fragments, and extraction artifacts.
 - Use highlight cues to guide the video stage toward the current bullet.
 - highlight_cues targets must match bullet ids: bullet_1, bullet_2, bullet_3, bullet_4.
@@ -158,6 +247,13 @@ Evaluate and fix these issues:
 8. Slide numbers must be sequential.
 9. Keep all user-facing fields in {output_language}.
 10. Do not impose a business, technology, company, or strategy framing unless the source itself is about that topic.
+11. Layout choices should create visual variety; avoid making every slide title_and_bullets.
+12. detail_points must be empty or align one-to-one with bullet_points.
+13. Do not use empty-string detail_points; either provide useful details or an empty array.
+14. Every slide must include visual.type plus useful visual.items when the visual is not none.
+15. For plans with 6+ slides, at least half of the slides should use visual.type other than none when the source supports it.
+16. Prefer structured visuals such as comparison_table, process_flow, hierarchy, ecosystem, architecture, timeline, ranking, funnel, quadrant, and metric_cards over plain bullets when the source has relationships, sequences, categories, tradeoffs, or examples.
+17. For plans with 6+ slides, keep at least three slides in non-bullet layouts when the source supports it.
 
 Return the fully revised CoursePlan JSON, not critique prose.
 """
@@ -173,6 +269,7 @@ Invalid CoursePlan JSON:
 
 Repair the JSON so it satisfies the schema and validation rules.
 Keep all user-facing fields in {output_language}.
+Every slide must include a visual object. If the source does not support a richer visual, use visual.type "none" with empty items and relationships.
 Return only the repaired CoursePlan JSON.
 """
 
@@ -188,6 +285,7 @@ class OpenAiCoursePlanner:
         output_language: str = "zh-CN",
         enable_revision: bool = True,
         artifact_dir: Path | None = None,
+        request_timeout: int = 120,
     ) -> None:
         if not api_key:
             raise ValueError("OPENAI_API_KEY is required when COURSE_VIDEO_LLM_PROVIDER=openai")
@@ -198,6 +296,9 @@ class OpenAiCoursePlanner:
         self.enable_revision = enable_revision
         self.artifact_dir = artifact_dir
         self._artifacts: list[dict[str, Any]] = []
+        self.request_timeout = request_timeout
+        self._revision_error: str | None = None
+        self._repair_error: str | None = None
 
     def create_plan(self, script_text: str) -> CoursePlan:
         plan_data = self._invoke_structured_prompt(
@@ -210,33 +311,41 @@ class OpenAiCoursePlanner:
         )
         self._write_plan_artifact("draft_course_plan.json", plan_data)
         if self.enable_revision:
-            plan_data = self._invoke_structured_prompt(
-                REVISION_PROMPT,
-                {
-                    "script_text": script_text,
-                    "course_plan_json": json.dumps(plan_data, ensure_ascii=False, indent=2),
-                    "output_language": self.output_language,
-                },
-            )
-            self._write_plan_artifact("revised_course_plan.json", plan_data)
+            try:
+                plan_data = self._invoke_structured_prompt(
+                    REVISION_PROMPT,
+                    {
+                        "script_text": script_text,
+                        "course_plan_json": json.dumps(plan_data, ensure_ascii=False, indent=2),
+                        "output_language": self.output_language,
+                    },
+                )
+                self._write_plan_artifact("revised_course_plan.json", plan_data)
+            except Exception as error:
+                self._revision_error = f"{type(error).__name__}: {error}"
 
         try:
             plan = CoursePlan.from_dict(plan_data)
-            self._write_report(final_stage="revised" if self.enable_revision else "draft")
+            self._write_report(final_stage="revised" if self.enable_revision and self._revision_error is None else "draft")
             return plan
         except ValueError as error:
-            repaired_data = self._invoke_structured_prompt(
-                REPAIR_PROMPT,
-                {
-                    "validation_error": str(error),
-                    "course_plan_json": json.dumps(plan_data, ensure_ascii=False, indent=2),
-                    "output_language": self.output_language,
-                },
-            )
-            self._write_plan_artifact("repair_course_plan.json", repaired_data)
-            plan = CoursePlan.from_dict(repaired_data)
-            self._write_report(final_stage="repair", validation_error=str(error))
-            return plan
+            try:
+                repaired_data = self._invoke_structured_prompt(
+                    REPAIR_PROMPT,
+                    {
+                        "validation_error": str(error),
+                        "course_plan_json": json.dumps(plan_data, ensure_ascii=False, indent=2),
+                        "output_language": self.output_language,
+                    },
+                )
+                self._write_plan_artifact("repair_course_plan.json", repaired_data)
+                plan = CoursePlan.from_dict(repaired_data)
+                self._write_report(final_stage="repair", validation_error=str(error))
+                return plan
+            except Exception as repair_error:
+                self._repair_error = f"{type(repair_error).__name__}: {repair_error}"
+                self._write_report(final_stage="failed", validation_error=str(error))
+                raise
 
     def _invoke_structured_prompt(self, user_prompt: str, variables: dict[str, Any]) -> dict[str, Any]:
         try:
@@ -258,6 +367,8 @@ class OpenAiCoursePlanner:
             api_key=self.api_key,
             model=self.model,
             temperature=0.25,
+            timeout=self.request_timeout,
+            max_retries=1,
         )
         structured_llm = llm.with_structured_output(COURSE_PLAN_SCHEMA)
         chain = prompt | structured_llm
@@ -282,7 +393,10 @@ class OpenAiCoursePlanner:
             "model": self.model,
             "output_language": self.output_language,
             "revision_enabled": self.enable_revision,
+            "request_timeout_seconds": self.request_timeout,
             "final_stage": final_stage,
+            "revision_error": self._revision_error,
+            "repair_error": self._repair_error,
             "validation_error_before_repair": validation_error,
             "artifacts": self._artifacts,
         }

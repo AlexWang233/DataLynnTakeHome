@@ -9,6 +9,8 @@ Runnable MVP foundation for an AI-powered course video generation system. The pr
 - Supports LangChain-managed OpenAI course planning.
 - Saves validated structured JSON as `course_plan.json`.
 - Generates an editable PowerPoint `.pptx` deck.
+- Supports structured visual intents for PPTX rendering, including comparison tables, flows, hierarchies, ecosystems, architecture maps, timelines, rankings, funnels, quadrants, metric cards, and illustration-style takeaway slides.
+- Supports richer slide layouts: bullets, key takeaways, process steps, comparisons, rankings, summaries, cards, node maps, funnels, and quadrants.
 - Renders inspectable HTML and SVG slide pages as optional intermediate artifacts.
 - Creates per-slide mock audio manifests with estimated durations.
 - Supports MiniMax TTS audio generation.
@@ -47,6 +49,7 @@ COURSE_VIDEO_DEFAULT_VOICE=male-qn-qingse
 
 OPENAI_API_KEY=your_openai_key
 OPENAI_MODEL=gpt-4.1-mini
+OPENAI_TIMEOUT_SECONDS=120
 
 MINIMAX_API_KEY=your_minimax_key
 MINIMAX_GROUP_ID=your_minimax_group_id
@@ -77,12 +80,15 @@ python -m course_video_generator generate --input "examples/Core Departments in 
 ```
 
 Inspect `course_plan.json` and the generated PPTX first. Run `--stage all` only after the slides and speaker scripts look good.
+For slide quality review, check each slide's `visual.type` in `course_plan.json`; this field drives non-bullet PPTX layouts.
 
 By default, OpenAI planning uses an extra critique/revision pass before validation. To save one LLM call during rough experiments, add:
 
 ```powershell
 --no-plan-revision
 ```
+
+The revision pass is timeout-bounded. If revision times out or fails, the planner records the error in `planning/planning_report.json` and falls back to the draft plan when the draft validates.
 
 Stage options:
 

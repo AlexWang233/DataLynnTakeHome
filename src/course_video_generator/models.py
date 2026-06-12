@@ -5,6 +5,22 @@ from pathlib import Path
 from typing import Any
 
 
+VISUAL_TYPES = {
+    "none",
+    "comparison_table",
+    "process_flow",
+    "hierarchy",
+    "ecosystem",
+    "architecture",
+    "timeline",
+    "ranking",
+    "funnel",
+    "quadrant",
+    "metric_cards",
+    "illustration",
+}
+
+
 @dataclass(frozen=True)
 class HighlightCue:
     start_ratio: float
@@ -33,12 +49,63 @@ class HighlightCue:
 
 
 @dataclass(frozen=True)
+class VisualSpec:
+    type: str = "none"
+    title: str = ""
+    items: list[str] = field(default_factory=list)
+    relationships: list[str] = field(default_factory=list)
+    note: str = ""
+
+    def validate(self) -> None:
+        if self.type not in VISUAL_TYPES:
+            raise ValueError(f"visual type {self.type!r} is not supported")
+        if len(self.title.strip()) > 80:
+            raise ValueError("visual title is too long")
+        if len(self.items) > 8:
+            raise ValueError("visual items should not exceed eight entries")
+        if len(self.relationships) > 8:
+            raise ValueError("visual relationships should not exceed eight entries")
+        for item in self.items:
+            if not item.strip():
+                raise ValueError("visual items cannot contain empty strings")
+            if len(item.strip()) > 100:
+                raise ValueError("visual item is too long")
+        for relationship in self.relationships:
+            if not relationship.strip():
+                raise ValueError("visual relationships cannot contain empty strings")
+            if len(relationship.strip()) > 120:
+                raise ValueError("visual relationship is too long")
+        if len(self.note.strip()) > 180:
+            raise ValueError("visual note is too long")
+
+    @classmethod
+    def from_dict(cls, data: dict[str, Any] | None) -> "VisualSpec":
+        if not data:
+            return cls()
+        items = [str(item).strip() for item in data.get("items", []) if str(item).strip()]
+        relationships = [
+            str(item).strip()
+            for item in data.get("relationships", [])
+            if str(item).strip()
+        ]
+        return cls(
+            type=str(data.get("type", "none")),
+            title=str(data.get("title", "")),
+            items=items,
+            relationships=relationships,
+            note=str(data.get("note", "")),
+        )
+
+
+@dataclass(frozen=True)
 class Slide:
     slide_number: int
     title: str
     layout: str
     bullet_points: list[str]
     speaker_script: str
+    detail_points: list[str] = field(default_factory=list)
+    visual: VisualSpec = field(default_factory=VisualSpec)
     visual_notes: str = ""
     highlight_cues: list[HighlightCue] = field(default_factory=list)
 
@@ -53,15 +120,23 @@ class Slide:
             raise ValueError("slide must contain at least one bullet point")
         if len(self.bullet_points) > 4:
             raise ValueError("slide must contain at most four bullet points")
+        if self.detail_points and len(self.detail_points) != len(self.bullet_points):
+            raise ValueError("detail_points must be empty or align one-to-one with bullet_points")
         for bullet in self.bullet_points:
             if not bullet.strip():
                 raise ValueError("slide bullet points cannot be empty")
             if len(bullet.strip()) > 120:
                 raise ValueError("slide bullet point is too long")
+        for detail in self.detail_points:
+            if not detail.strip():
+                raise ValueError("detail_points cannot contain empty strings")
+            if len(detail.strip()) > 160:
+                raise ValueError("slide detail point is too long")
         if not self.speaker_script.strip():
             raise ValueError("speaker_script is required")
         if len(self.speaker_script.strip()) < 20:
             raise ValueError("speaker_script is too short")
+        self.visual.validate()
         valid_targets = {f"bullet_{index}" for index in range(1, len(self.bullet_points) + 1)}
         for cue in self.highlight_cues:
             cue.validate()
@@ -70,12 +145,17 @@ class Slide:
 
     @classmethod
     def from_dict(cls, data: dict[str, Any]) -> "Slide":
+        detail_points = [str(item).strip() for item in data.get("detail_points", [])]
+        if not any(detail_points):
+            detail_points = []
         return cls(
             slide_number=int(data["slide_number"]),
             title=str(data["title"]),
             layout=str(data.get("layout", "title_and_bullets")),
             bullet_points=[str(item) for item in data["bullet_points"]],
             speaker_script=str(data["speaker_script"]),
+            detail_points=detail_points,
+            visual=VisualSpec.from_dict(data.get("visual")),
             visual_notes=str(data.get("visual_notes", "")),
             highlight_cues=[
                 HighlightCue.from_dict(item)

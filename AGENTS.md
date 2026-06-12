@@ -62,6 +62,7 @@ The current first slice is intentionally dependency-light:
 - OpenAI planning includes a course-plan critique/revision pass before PPTX rendering unless disabled.
 - Use staged generation for paid-provider iteration: `--stage plan`, then `--stage slides`, then `--stage all`.
 - Keep prompts and renderers general-purpose for arbitrary course scripts; do not overfit behavior to the sample PDF in `examples/`.
+- Prefer explicit structured visual metadata from the course plan over topic-specific renderer heuristics. `visual.type` should drive PPTX shapes when present; `layout` is a broader compatibility hint.
 - The slide renderer writes an editable PPTX deck plus HTML/SVG inspection files before PNG/video export is added.
 - The video module currently provides subtitles; MP4 composition is the next major milestone.
 
