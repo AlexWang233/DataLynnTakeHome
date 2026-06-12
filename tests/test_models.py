@@ -98,6 +98,39 @@ class ModelTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "visual type"):
             slide.validate()
 
+    def test_course_plan_from_dict_normalizes_llm_overflow(self):
+        plan = CoursePlan.from_dict(
+            {
+                "course_title": "Demo",
+                "audience": "Learners",
+                "learning_objectives": ["Learn the flow"],
+                "slides": [
+                    {
+                        "slide_number": 1,
+                        "title": "Overflow is normalized",
+                        "layout": "ranking",
+                        "bullet_points": ["One", "Two", "Three", "Four", "Five"],
+                        "detail_points": ["A", "B", "C", "D", "E"],
+                        "speaker_script": "This speaker script has enough detail for narration.",
+                        "visual": {
+                            "type": "ranking",
+                            "items": [str(index) for index in range(10)],
+                        },
+                        "highlight_cues": [
+                            {"start_ratio": 0, "end_ratio": 0.2, "target": "bullet_1", "label": "One"},
+                            {"start_ratio": 0.2, "end_ratio": 0.4, "target": "bullet_5", "label": "Five"},
+                        ],
+                    }
+                ],
+            }
+        )
+
+        slide = plan.slides[0]
+        self.assertEqual(len(slide.bullet_points), 4)
+        self.assertEqual(len(slide.detail_points), 4)
+        self.assertEqual(len(slide.visual.items), 8)
+        self.assertEqual([cue.target for cue in slide.highlight_cues], ["bullet_1"])
+
     def test_quality_report_flags_repeated_plain_visuals(self):
         slides = [
             Slide(

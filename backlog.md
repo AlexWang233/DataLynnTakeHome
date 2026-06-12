@@ -52,6 +52,7 @@ This backlog tracks progress toward the take-home MVP.
 | Done | Add revision timeout fallback | Slow/failed revision records an error and falls back to a valid draft plan. |
 | Done | Add structured visual intent schema | Slides now include `visual.type`, items, relationships, and notes for renderer-facing non-bullet layouts. |
 | Done | Add plan quality report | Pipeline writes deterministic warnings for repeated rhythm, weak titles, bullet-heavy plans, and incomplete visual payloads. |
+| Done | Normalize minor LLM schema overflow | Course plan parsing now trims overlong bullets/details/visual lists and filters invalid highlight targets before validation. |
 
 ## Milestone 3: Slide Rendering
 
@@ -66,6 +67,7 @@ This backlog tracks progress toward the take-home MVP.
 | Done | Add richer slide schema | Plans can request bullet, key-takeaway, process, comparison, ranking, and summary layouts with aligned detail points. |
 | Done | Render structured visual types | PPTX renderer supports visual-driven comparison tables, flows/timelines, rankings, metric cards, node maps, funnels, and quadrants. |
 | Done | Render richer visual payloads | Tables use rows/columns, metric cards use value/label/context, quadrants use axes, and composition can add side notes/title scaling. |
+| Done | Fix PPTX layout collisions | Side-note slides reserve a right rail and hierarchy connectors now render behind nodes. |
 | Done | Represent highlight targets | Stable `bullet_N` identifiers are included in slides and cues. |
 | Done | Optional PPTX export | Implemented as the primary deck output. |
 

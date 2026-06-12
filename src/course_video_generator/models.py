@@ -149,18 +149,18 @@ class VisualSpec:
     def from_dict(cls, data: dict[str, Any] | None) -> "VisualSpec":
         if not data:
             return cls()
-        items = [str(item).strip() for item in data.get("items", []) if str(item).strip()]
+        items = [str(item).strip() for item in data.get("items", []) if str(item).strip()][:8]
         relationships = [
             str(item).strip()
             for item in data.get("relationships", [])
             if str(item).strip()
-        ]
-        columns = [str(item).strip() for item in data.get("columns", []) if str(item).strip()]
+        ][:8]
+        columns = [str(item).strip() for item in data.get("columns", []) if str(item).strip()][:6]
         rows = [
             [str(cell).strip() for cell in row if str(cell).strip()]
             for row in data.get("rows", [])
             if isinstance(row, list)
-        ]
+        ][:8]
         metrics = [
             {
                 str(key): str(value).strip()
@@ -169,8 +169,8 @@ class VisualSpec:
             }
             for metric in data.get("metrics", [])
             if isinstance(metric, dict)
-        ]
-        axes = [str(item).strip() for item in data.get("axes", []) if str(item).strip()]
+        ][:6]
+        axes = [str(item).strip() for item in data.get("axes", []) if str(item).strip()][:2]
         return cls(
             type=str(data.get("type", "none")),
             title=str(data.get("title", "")),
@@ -233,22 +233,30 @@ class Slide:
 
     @classmethod
     def from_dict(cls, data: dict[str, Any]) -> "Slide":
-        detail_points = [str(item).strip() for item in data.get("detail_points", [])]
+        bullet_points = [str(item) for item in data["bullet_points"] if str(item).strip()][:4]
+        detail_points = [str(item).strip() for item in data.get("detail_points", []) if str(item).strip()]
+        if len(detail_points) > len(bullet_points):
+            detail_points = detail_points[: len(bullet_points)]
+        elif len(detail_points) != len(bullet_points):
+            detail_points = []
         if not any(detail_points):
             detail_points = []
+        highlight_cues = [
+            HighlightCue.from_dict(item)
+            for item in data.get("highlight_cues", [])
+            if str(item.get("target", "")).removeprefix("bullet_").isdigit()
+            and int(str(item.get("target", "")).split("_", 1)[1]) <= len(bullet_points)
+        ]
         return cls(
             slide_number=int(data["slide_number"]),
             title=str(data["title"]),
             layout=str(data.get("layout", "title_and_bullets")),
-            bullet_points=[str(item) for item in data["bullet_points"]],
+            bullet_points=bullet_points,
             speaker_script=str(data["speaker_script"]),
             detail_points=detail_points,
             visual=VisualSpec.from_dict(data.get("visual")),
             composition=CompositionSpec.from_dict(data.get("composition")),
-            highlight_cues=[
-                HighlightCue.from_dict(item)
-                for item in data.get("highlight_cues", [])
-            ],
+            highlight_cues=highlight_cues,
         )
 
 

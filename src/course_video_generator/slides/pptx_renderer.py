@@ -19,6 +19,11 @@ INK = RGBColor(31, 41, 51)
 MUTED = RGBColor(92, 102, 112)
 ACCENT = RGBColor(31, 122, 104)
 HIGHLIGHT = RGBColor(249, 115, 22)
+CONTENT_LEFT = 0.95
+CONTENT_FULL_WIDTH = 12.8
+CONTENT_WITH_NOTES_WIDTH = 10.45
+NOTES_LEFT = 12.0
+NOTES_WIDTH = 2.25
 
 
 class PptxSlideRenderer:
@@ -164,6 +169,7 @@ def _add_accent_bar(slide) -> None:
 
 def _add_bullets(slide, slide_model: Slide) -> None:
     top = 2.45
+    text_width = CONTENT_WITH_NOTES_WIDTH - 0.55 if _has_side_notes(slide_model) else 12.3
     for index, bullet in enumerate(slide_model.bullet_points[:4], start=1):
         detail = _detail_for(slide_model, index)
         y = top + (index - 1) * (1.12 if slide_model.detail_points else 1.0)
@@ -176,7 +182,7 @@ def _add_bullets(slide, slide_model: Slide) -> None:
             bullet,
             left=1.3,
             top=y,
-            width=12.3,
+            width=text_width,
             height=0.7,
             font_size=21,
             color=INK,
@@ -205,6 +211,7 @@ def _add_bullets(slide, slide_model: Slide) -> None:
 
 
 def _add_takeaway_layout(slide, slide_model: Slide) -> None:
+    support_width = 4.85 if _has_side_notes(slide_model) else 7.2
     panel = slide.shapes.add_shape(1, Inches(0.9), Inches(2.25), Inches(4.35), Inches(4.8))
     panel.fill.solid()
     panel.fill.fore_color.rgb = PANEL
@@ -262,7 +269,7 @@ def _add_takeaway_layout(slide, slide_model: Slide) -> None:
             _combine_bullet_and_detail(slide_model, index + 1, bullet),
             left=6.55,
             top=y - 0.04,
-            width=7.2,
+            width=support_width,
             height=0.72,
             font_size=18,
             color=INK,
@@ -277,20 +284,21 @@ def _add_comparison_layout(slide, slide_model: Slide) -> None:
         _split_comparison_item(item)
         for item in _visual_items(slide_model, max_items=4, combine_details=True)
     ]
-    left = 0.95
+    left = CONTENT_LEFT
     top = 2.35
+    content_width = _content_width(slide_model)
     row_height = 0.95
     _add_textbox(slide, _visual_title(slide_model, "Object"), left, top - 0.42, 2.6, 0.28, 12, ACCENT, bold=True)
-    _add_textbox(slide, "Key Point", left + 3.1, top - 0.42, 9.0, 0.28, 12, ACCENT, bold=True)
+    _add_textbox(slide, "Key Point", left + 3.1, top - 0.42, content_width - 3.7, 0.28, 12, ACCENT, bold=True)
     for index, (label, detail) in enumerate(items):
         y = top + index * row_height
-        band = slide.shapes.add_shape(1, Inches(left), Inches(y), Inches(12.8), Inches(0.72))
+        band = slide.shapes.add_shape(1, Inches(left), Inches(y), Inches(content_width), Inches(0.72))
         band.fill.solid()
         band.fill.fore_color.rgb = PANEL if index % 2 == 0 else BG
         band.line.color.rgb = RGBColor(218, 226, 224)
         band.line.width = Pt(0.5)
         _add_textbox(slide, label, left + 0.25, y + 0.12, 2.5, 0.36, 16, INK, bold=True)
-        _add_textbox(slide, detail, left + 3.1, y + 0.12, 8.9, 0.36, 16, INK)
+        _add_textbox(slide, detail, left + 3.1, y + 0.12, content_width - 3.65, 0.36, 16, INK)
 
 
 def _add_table_layout(slide, slide_model: Slide) -> None:
@@ -298,9 +306,10 @@ def _add_table_layout(slide, slide_model: Slide) -> None:
     rows = [row[: len(columns)] for row in slide_model.visual.rows[:5]]
     if not columns or not rows:
         return
-    left = Inches(0.95)
+    content_width = _content_width(slide_model)
+    left = Inches(CONTENT_LEFT)
     top = Inches(2.3)
-    width = Inches(12.8)
+    width = Inches(content_width)
     height = Inches(0.55 + 0.72 * len(rows))
     table_shape = slide.shapes.add_table(len(rows) + 1, len(columns), left, top, width, height)
     table = table_shape.table
@@ -313,12 +322,13 @@ def _add_table_layout(slide, slide_model: Slide) -> None:
             fill = PANEL if row_index % 2 else BG
             _style_table_cell(table.cell(row_index, column_index), text, fill=fill, color=INK, bold=column_index == 0)
     if slide_model.visual.note:
-        _add_textbox(slide, slide_model.visual.note, 1.0, 7.05, 12.4, 0.32, 12, MUTED)
+        _add_textbox(slide, slide_model.visual.note, 1.0, 7.05, content_width - 0.4, 0.32, 12, MUTED)
 
 
 def _add_ranking_layout(slide, slide_model: Slide) -> None:
-    left = 0.95
+    left = CONTENT_LEFT
     top = 2.35
+    text_width = _content_width(slide_model) - 1.0
     for index, bullet in enumerate(_visual_items(slide_model, max_items=4, combine_details=True), start=1):
         y = top + (index - 1) * 0.98
         marker = slide.shapes.add_shape(9, Inches(left), Inches(y), Inches(0.52), Inches(0.52))
@@ -331,7 +341,7 @@ def _add_ranking_layout(slide, slide_model: Slide) -> None:
             bullet,
             left + 0.8,
             y - 0.02,
-            11.8,
+            text_width,
             0.72,
             19,
             INK,
@@ -342,9 +352,10 @@ def _add_ranking_layout(slide, slide_model: Slide) -> None:
 def _add_process_layout(slide, slide_model: Slide) -> None:
     items = _visual_items(slide_model, max_items=4)
     count = min(4, len(items))
-    left = 0.95
+    left = CONTENT_LEFT
     top = 2.5
-    width = 12.7 / max(1, count)
+    content_width = _content_width(slide_model) - 0.1
+    width = content_width / max(1, count)
     for index, bullet in enumerate(items[:count], start=1):
         x = left + (index - 1) * width
         marker = slide.shapes.add_shape(9, Inches(x), Inches(top), Inches(0.54), Inches(0.54))
@@ -399,12 +410,6 @@ def _add_metric_cards_layout(slide, slide_model: Slide) -> None:
 def _add_node_map_layout(slide, slide_model: Slide) -> None:
     items = _visual_items(slide_model, max_items=6)
     center_label = _visual_title(slide_model, slide_model.title)
-    center = slide.shapes.add_shape(9, Inches(6.25), Inches(3.25), Inches(2.1), Inches(1.0))
-    center.fill.solid()
-    center.fill.fore_color.rgb = ACCENT
-    center.line.fill.background()
-    _add_textbox(slide, _shorten(center_label, 28), 6.52, 3.52, 1.55, 0.34, 13, RGBColor(255, 255, 255), bold=True)
-
     positions = [
         (1.0, 2.45),
         (4.0, 5.35),
@@ -413,9 +418,17 @@ def _add_node_map_layout(slide, slide_model: Slide) -> None:
         (12.3, 2.45),
         (4.25, 2.0),
     ]
+    for x, y in positions[: len(items[:6])]:
+        _add_connector(slide, x + 1.22, y + 0.43, 7.3, 3.75)
+
+    center = slide.shapes.add_shape(9, Inches(6.25), Inches(3.25), Inches(2.1), Inches(1.0))
+    center.fill.solid()
+    center.fill.fore_color.rgb = ACCENT
+    center.line.fill.background()
+    _add_textbox(slide, _shorten(center_label, 28), 6.52, 3.52, 1.55, 0.34, 13, RGBColor(255, 255, 255), bold=True)
+
     for index, item in enumerate(items[:6]):
         x, y = positions[index]
-        _add_connector(slide, x + 1.22, y + 0.43, 7.3, 3.75)
         node = slide.shapes.add_shape(1, Inches(x), Inches(y), Inches(2.45), Inches(0.86))
         node.fill.solid()
         node.fill.fore_color.rgb = PANEL
@@ -561,6 +574,14 @@ def _title_font_size(slide_model: Slide) -> int:
     return 30
 
 
+def _has_side_notes(slide_model: Slide) -> bool:
+    return slide_model.visual.type != "none" and slide_model.composition.supporting_text_role == "side_notes"
+
+
+def _content_width(slide_model: Slide) -> float:
+    return CONTENT_WITH_NOTES_WIDTH if _has_side_notes(slide_model) else CONTENT_FULL_WIDTH
+
+
 def _add_side_notes(slide, slide_model: Slide) -> None:
     notes = [
         _combine_bullet_and_detail(slide_model, index, bullet)
@@ -568,14 +589,14 @@ def _add_side_notes(slide, slide_model: Slide) -> None:
     ]
     if not notes:
         return
-    panel = slide.shapes.add_shape(1, Inches(12.0), Inches(2.35), Inches(2.25), Inches(4.25))
+    panel = slide.shapes.add_shape(1, Inches(NOTES_LEFT), Inches(2.35), Inches(NOTES_WIDTH), Inches(4.25))
     panel.fill.solid()
     panel.fill.fore_color.rgb = RGBColor(255, 255, 255)
     panel.line.color.rgb = RGBColor(218, 226, 224)
     panel.line.width = Pt(0.5)
-    _add_textbox(slide, "NOTES", 12.25, 2.62, 1.2, 0.25, 10, ACCENT, bold=True)
+    _add_textbox(slide, "NOTES", NOTES_LEFT + 0.25, 2.62, 1.2, 0.25, 10, ACCENT, bold=True)
     for index, note in enumerate(notes, start=1):
-        _add_textbox(slide, note, 12.25, 2.95 + (index - 1) * 1.0, 1.75, 0.62, 11, INK, bold=index == 1)
+        _add_textbox(slide, note, NOTES_LEFT + 0.25, 2.95 + (index - 1) * 1.0, NOTES_WIDTH - 0.5, 0.62, 10, INK, bold=index == 1)
 
 
 def _style_table_cell(cell, text: str, fill: RGBColor, color: RGBColor, bold: bool = False) -> None:
