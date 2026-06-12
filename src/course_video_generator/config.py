@@ -24,6 +24,7 @@ class Settings:
     llm_provider: str = "mock"
     tts_provider: str = "mock"
     output_language: str = "zh-CN"
+    enable_plan_revision: bool = True
     default_voice: str = "zh-CN-course"
     openai_api_key: str = ""
     openai_model: str = "gpt-4.1-mini"
@@ -41,6 +42,7 @@ class Settings:
             llm_provider=os.getenv("COURSE_VIDEO_LLM_PROVIDER", "mock"),
             tts_provider=os.getenv("COURSE_VIDEO_TTS_PROVIDER", "mock"),
             output_language=os.getenv("COURSE_VIDEO_OUTPUT_LANGUAGE", "zh-CN"),
+            enable_plan_revision=_env_bool("COURSE_VIDEO_ENABLE_PLAN_REVISION", True),
             default_voice=os.getenv("COURSE_VIDEO_DEFAULT_VOICE", "zh-CN-course"),
             openai_api_key=os.getenv("OPENAI_API_KEY", ""),
             openai_model=os.getenv("OPENAI_MODEL", "gpt-4.1-mini"),
@@ -51,3 +53,10 @@ class Settings:
             minimax_audio_format=os.getenv("MINIMAX_AUDIO_FORMAT", "mp3"),
             minimax_sample_rate=int(os.getenv("MINIMAX_SAMPLE_RATE", "32000")),
         )
+
+
+def _env_bool(name: str, default: bool) -> bool:
+    value = os.getenv(name)
+    if value is None:
+        return default
+    return value.strip().lower() in {"1", "true", "yes", "on"}

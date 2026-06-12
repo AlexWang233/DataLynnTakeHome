@@ -46,8 +46,8 @@ This backlog tracks progress toward the take-home MVP.
 | Done | Add output language setting | Downstream artifacts after `source.md` default to `zh-CN`. |
 | Done | Improve planning prompt | Prompt now requires Chinese-by-default teaching output, concept grouping, table handling, concise bullets, and natural narration. |
 | Done | Harden course plan validation | Validates bullet fit, duplicate titles, speaker script presence, and highlight targets. |
-| Todo | Add validation repair pass | Retry/repair invalid LangChain output before failing the run. |
-| Todo | Add slide critique pass | Ask LLM to critique and revise weak slide plans before rendering. |
+| Done | Add validation repair pass | OpenAI planner does one structured repair call if validation fails. |
+| Done | Add slide critique pass | OpenAI planner can critique and revise the first course plan before rendering. |
 
 ## Milestone 3: Slide Rendering
 

@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import json
 from typing import Any
 
 from ..models import CoursePlan
@@ -133,18 +134,97 @@ Source material:
 """
 
 
+REVISION_PROMPT = """Critique and revise this course plan before PPTX rendering.
+
+You are reviewing the first draft as a strict course producer.
+
+Source material:
+{script_text}
+
+First draft CoursePlan JSON:
+{course_plan_json}
+
+Evaluate and fix these issues:
+1. The plan must be concept-based, not page-by-page.
+2. Slide titles must be clear teaching claims or concise teaching points.
+3. Bullet points must be short enough for PowerPoint.
+4. Speaker scripts must be natural {output_language} narration for TTS.
+5. Do not copy long source paragraphs into bullets or narration.
+6. Tables and lists must become useful comparisons or takeaways.
+7. Highlight cues must target existing bullet ids only.
+8. Slide numbers must be sequential.
+9. Keep all user-facing fields in {output_language}.
+
+Return the fully revised CoursePlan JSON, not critique prose.
+"""
+
+
+REPAIR_PROMPT = """The revised CoursePlan JSON failed validation.
+
+Validation error:
+{validation_error}
+
+Invalid CoursePlan JSON:
+{course_plan_json}
+
+Repair the JSON so it satisfies the schema and validation rules.
+Keep all user-facing fields in {output_language}.
+Return only the repaired CoursePlan JSON.
+"""
+
+
 class OpenAiCoursePlanner:
     """LangChain-backed planner for OpenAI structured course plans."""
 
-    def __init__(self, api_key: str, model: str, max_slides: int = 8, output_language: str = "zh-CN") -> None:
+    def __init__(
+        self,
+        api_key: str,
+        model: str,
+        max_slides: int = 8,
+        output_language: str = "zh-CN",
+        enable_revision: bool = True,
+    ) -> None:
         if not api_key:
             raise ValueError("OPENAI_API_KEY is required when COURSE_VIDEO_LLM_PROVIDER=openai")
         self.api_key = api_key
         self.model = model
         self.max_slides = max(1, max_slides)
         self.output_language = output_language
+        self.enable_revision = enable_revision
 
     def create_plan(self, script_text: str) -> CoursePlan:
+        plan_data = self._invoke_structured_prompt(
+            USER_PROMPT,
+            {
+                "script_text": script_text,
+                "max_slides": self.max_slides,
+                "output_language": self.output_language,
+            },
+        )
+        if self.enable_revision:
+            plan_data = self._invoke_structured_prompt(
+                REVISION_PROMPT,
+                {
+                    "script_text": script_text,
+                    "course_plan_json": json.dumps(plan_data, ensure_ascii=False, indent=2),
+                    "output_language": self.output_language,
+                },
+            )
+
+        try:
+            return CoursePlan.from_dict(plan_data)
+        except ValueError as error:
+            repaired_data = self._invoke_structured_prompt(
+                REPAIR_PROMPT,
+                {
+                    "validation_error": str(error),
+                    "course_plan_json": json.dumps(plan_data, ensure_ascii=False, indent=2),
+                    "output_language": self.output_language,
+                },
+            )
+            return CoursePlan.from_dict(repaired_data)
+
+    def _invoke_structured_prompt(self, user_prompt: str, variables: dict[str, Any]) -> dict[str, Any]:
         try:
             from langchain_core.prompts import ChatPromptTemplate
             from langchain_openai import ChatOpenAI
@@ -157,7 +237,7 @@ class OpenAiCoursePlanner:
         prompt = ChatPromptTemplate.from_messages(
             [
                 ("system", SYSTEM_PROMPT),
-                ("user", USER_PROMPT),
+                ("user", user_prompt),
             ]
         )
         llm = ChatOpenAI(
@@ -167,13 +247,7 @@ class OpenAiCoursePlanner:
         )
         structured_llm = llm.with_structured_output(COURSE_PLAN_SCHEMA)
         chain = prompt | structured_llm
-        result = chain.invoke(
-            {
-                "script_text": script_text,
-                "max_slides": self.max_slides,
-                "output_language": self.output_language,
-            }
-        )
+        result = chain.invoke(variables)
         if not isinstance(result, dict):
             raise TypeError(f"Expected LangChain structured output dict, got {type(result).__name__}")
-        return CoursePlan.from_dict(result)
+        return result

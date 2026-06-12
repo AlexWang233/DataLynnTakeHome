@@ -42,6 +42,7 @@ For real provider usage, set:
 COURSE_VIDEO_LLM_PROVIDER=openai
 COURSE_VIDEO_TTS_PROVIDER=minimax
 COURSE_VIDEO_OUTPUT_LANGUAGE=zh-CN
+COURSE_VIDEO_ENABLE_PLAN_REVISION=true
 COURSE_VIDEO_DEFAULT_VOICE=male-qn-qingse
 
 OPENAI_API_KEY=your_openai_key
@@ -76,6 +77,12 @@ python -m course_video_generator generate --input "examples/Core Departments in 
 ```
 
 Inspect `course_plan.json` and the generated PPTX first. Run without `--skip-tts` only after the slides and speaker scripts look good.
+
+By default, OpenAI planning uses an extra critique/revision pass before validation. To save one LLM call during rough experiments, add:
+
+```powershell
+--no-plan-revision
+```
 
 Run with the provided PDF example:
 

@@ -63,6 +63,11 @@ class PipelineTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "OPENAI_API_KEY"):
             _build_planner("openai", Settings(llm_provider="openai"), max_slides=3)
 
+    def test_settings_reads_plan_revision_toggle(self):
+        settings = Settings(enable_plan_revision=False)
+
+        self.assertFalse(settings.enable_plan_revision)
+
 
 if __name__ == "__main__":
     unittest.main()

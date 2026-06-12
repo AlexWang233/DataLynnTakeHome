@@ -59,6 +59,7 @@ The current first slice is intentionally dependency-light:
 - The mock TTS provider writes per-slide audio manifests with estimated durations.
 - The OpenAI planner uses LangChain structured output and MiniMax TTS is available when `.env` credentials are configured.
 - `source.md` preserves the normalized source language; downstream course artifacts should use `COURSE_VIDEO_OUTPUT_LANGUAGE`, default `zh-CN`.
+- OpenAI planning includes a course-plan critique/revision pass before PPTX rendering unless disabled.
 - The slide renderer writes an editable PPTX deck plus HTML/SVG inspection files before PNG/video export is added.
 - The video module currently provides subtitles; MP4 composition is the next major milestone.
 

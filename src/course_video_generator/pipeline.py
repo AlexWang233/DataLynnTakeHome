@@ -27,6 +27,7 @@ class GenerateOptions:
     output_language: str | None = None
     max_slides: int = 6
     skip_tts: bool = False
+    enable_plan_revision: bool | None = None
 
 
 def generate_course_video_assets(options: GenerateOptions) -> RunReport:
@@ -34,6 +35,7 @@ def generate_course_video_assets(options: GenerateOptions) -> RunReport:
     llm_provider = options.llm_provider or settings.llm_provider
     tts_provider = options.tts_provider or settings.tts_provider
     output_language = options.output_language or settings.output_language
+    enable_plan_revision = settings.enable_plan_revision if options.enable_plan_revision is None else options.enable_plan_revision
     if options.provider == "mock":
         llm_provider = "mock"
         tts_provider = "mock"
@@ -52,7 +54,7 @@ def generate_course_video_assets(options: GenerateOptions) -> RunReport:
     shutil.copyfile(options.input_path, input_copy)
     (output_dir / "source.md").write_text(script_text, encoding="utf-8")
 
-    planner = _build_planner(llm_provider, settings, options.max_slides, output_language)
+    planner = _build_planner(llm_provider, settings, options.max_slides, output_language, enable_plan_revision)
     course_plan = planner.create_plan(script_text)
     course_plan.validate()
 
@@ -97,7 +99,13 @@ def generate_course_video_assets(options: GenerateOptions) -> RunReport:
     return report
 
 
-def _build_planner(provider: str, settings: Settings, max_slides: int, output_language: str | None = None):
+def _build_planner(
+    provider: str,
+    settings: Settings,
+    max_slides: int,
+    output_language: str | None = None,
+    enable_plan_revision: bool | None = None,
+):
     if provider == "mock":
         return MockCoursePlanner(max_slides=max_slides, output_language=output_language or settings.output_language)
     if provider == "openai":
@@ -106,6 +114,7 @@ def _build_planner(provider: str, settings: Settings, max_slides: int, output_la
             model=settings.openai_model,
             max_slides=max_slides,
             output_language=output_language or settings.output_language,
+            enable_revision=settings.enable_plan_revision if enable_plan_revision is None else enable_plan_revision,
         )
     raise ValueError(f"Unsupported LLM provider: {provider}")
 

@@ -51,6 +51,11 @@ def build_parser() -> argparse.ArgumentParser:
         action="store_true",
         help="Generate source, course_plan, PPTX, and inspection slides without audio/subtitles.",
     )
+    generate.add_argument(
+        "--no-plan-revision",
+        action="store_true",
+        help="Disable the LLM critique/revision pass after the initial course plan.",
+    )
 
     return parser
 
@@ -69,6 +74,7 @@ def main(argv: list[str] | None = None) -> int:
             output_language=args.output_language,
             max_slides=args.max_slides,
             skip_tts=args.skip_tts,
+            enable_plan_revision=not args.no_plan_revision,
         )
         report = generate_course_video_assets(options)
         print(f"Generated course assets in: {report.output_dir}")

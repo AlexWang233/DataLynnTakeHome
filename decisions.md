@@ -178,3 +178,16 @@ Consequences:
 - Runs with `--skip-tts` do not write audio files or subtitles.
 - `run_report.json` records `tts_provider` as `skipped`.
 - The recommended real-provider workflow is source extraction, OpenAI plan, PPTX review, then TTS.
+
+## 2026-06-12: Add course-plan revision before rendering
+
+Decision:
+Add an optional LangChain critique/revision pass after the first OpenAI course plan and before PPTX rendering.
+
+Reasoning:
+Most slide quality issues are visible in structured `course_plan.json` before a deck is rendered. Revising JSON is cheaper and more deterministic than asking a model to inspect a generated PowerPoint file.
+
+Consequences:
+- OpenAI planning uses an additional LLM call by default.
+- `COURSE_VIDEO_ENABLE_PLAN_REVISION=false` or `--no-plan-revision` disables the extra pass.
+- If validation still fails, the planner attempts one structured repair call with the validation error.
