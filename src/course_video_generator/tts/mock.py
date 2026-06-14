@@ -6,6 +6,12 @@ from pathlib import Path
 from ..models import AudioAsset, Slide
 
 
+MOCK_CHINESE_CHARS_PER_SECOND = 4.2
+MOCK_WORDS_PER_SECOND = 2.5
+MOCK_MIN_DURATION_SECONDS = 4.0
+MOCK_MAX_DURATION_SECONDS = 45.0
+
+
 class MockTtsProvider:
     def __init__(self, output_dir: Path, voice: str = "zh-CN-course") -> None:
         self.output_dir = output_dir
@@ -40,5 +46,5 @@ class MockTtsProvider:
 def estimate_duration_seconds(text: str) -> float:
     chinese_chars = sum(1 for char in text if "\u4e00" <= char <= "\u9fff")
     other_words = len([part for part in text.split() if part])
-    estimated = chinese_chars / 4.2 + other_words / 2.5
-    return round(max(4.0, estimated), 2)
+    estimated = chinese_chars / MOCK_CHINESE_CHARS_PER_SECOND + other_words / MOCK_WORDS_PER_SECOND
+    return round(min(MOCK_MAX_DURATION_SECONDS, max(MOCK_MIN_DURATION_SECONDS, estimated)), 2)

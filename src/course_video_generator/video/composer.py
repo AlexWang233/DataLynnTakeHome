@@ -13,15 +13,25 @@ from PIL import Image, ImageDraw
 from ..layout import (
     AUDIO_FPS,
     FPS,
+    HIGHLIGHT_FILL_ALPHA,
+    HIGHLIGHT_OUTLINE_ALPHA,
+    HIGHLIGHT_OUTLINE_INSET_PX,
+    HIGHLIGHT_OUTLINE_WIDTH_PX,
     HIGHLIGHT_RGB,
+    MIN_MEDIA_DURATION_SECONDS,
+    MIN_TIMED_CUE_SECONDS,
+    SUBTITLE_BG_OPACITY,
+    SUBTITLE_BG_RGB,
     SUBTITLE_BOX_BOTTOM_MARGIN_PX,
     SUBTITLE_BOX_HEIGHT_PX,
     SUBTITLE_BOX_WIDTH_PX,
+    SUBTITLE_FONT_SIZE,
     SUBTITLE_TEXT_BOTTOM_MARGIN_PX,
     SUBTITLE_TEXT_HEIGHT_PX,
     SUBTITLE_TEXT_WIDTH_PX,
     TITLE_SLIDE_SECONDS,
     VIDEO_HEIGHT_PX,
+    VIDEO_THREADS,
     VIDEO_WIDTH_PX,
     effective_highlight_cues,
     highlight_box_for_slide,
@@ -77,7 +87,7 @@ def compose_final_video(
         for slide, image_path, audio_asset in zip(course_plan.slides, content_images, audio_assets):
             clip = _build_slide_clip(slide, image_path, audio_asset, subtitle_entries, offset)
             clips.append(clip)
-            offset += clip.duration or max(0.5, audio_asset.duration_seconds)
+            offset += clip.duration or max(MIN_MEDIA_DURATION_SECONDS, audio_asset.duration_seconds)
 
         final_clip = concatenate_videoclips(clips, method="compose")
         final_clip.write_videofile(
@@ -87,7 +97,7 @@ def compose_final_video(
             audio_codec="aac",
             audio_fps=AUDIO_FPS,
             preset="medium",
-            threads=4,
+            threads=VIDEO_THREADS,
             logger=None,
             pixel_format="yuv420p",
         )
@@ -133,12 +143,12 @@ def _build_slide_clip(
     slide_offset: float,
 ):
     _validate_slide_image(image_path)
-    duration = max(0.5, audio_asset.duration_seconds)
+    duration = max(MIN_MEDIA_DURATION_SECONDS, audio_asset.duration_seconds)
     base = ImageClip(str(image_path)).resized((VIDEO_WIDTH_PX, VIDEO_HEIGHT_PX)).with_duration(duration)
     layers = [base]
     for index, start_ratio, end_ratio in effective_highlight_cues(slide):
         start = max(0.0, min(duration, start_ratio * duration))
-        end = max(start + 0.1, min(duration, end_ratio * duration))
+        end = max(start + MIN_TIMED_CUE_SECONDS, min(duration, end_ratio * duration))
         layers.append(_highlight_clip(highlight_box_for_slide(slide, index), start, end))
 
     for start, end, text in _subtitle_overlaps(subtitle_entries, slide_offset, duration):
@@ -215,16 +225,21 @@ def _silent_audio_clip(duration: float):
 
 def _highlight_clip(box: tuple[int, int, int, int], start: float, end: float) -> ImageClip:
     x, y, width, height = box
-    image = Image.new("RGBA", (width, height), (*HIGHLIGHT_RGB, 48))
+    image = Image.new("RGBA", (width, height), (*HIGHLIGHT_RGB, HIGHLIGHT_FILL_ALPHA))
     draw = ImageDraw.Draw(image)
-    draw.rectangle((1, 1, width - 2, height - 2), outline=(*HIGHLIGHT_RGB, 220), width=5)
+    inset = HIGHLIGHT_OUTLINE_INSET_PX
+    draw.rectangle(
+        (inset, inset, width - inset * 2, height - inset * 2),
+        outline=(*HIGHLIGHT_RGB, HIGHLIGHT_OUTLINE_ALPHA),
+        width=HIGHLIGHT_OUTLINE_WIDTH_PX,
+    )
     return ImageClip(np.array(image)).with_start(start).with_duration(end - start).with_position((x, y))
 
 
 def _subtitle_clip(text: str, start: float, end: float):
     background = (
-        ColorClip(size=(SUBTITLE_BOX_WIDTH_PX, SUBTITLE_BOX_HEIGHT_PX), color=(20, 24, 32))
-        .with_opacity(0.78)
+        ColorClip(size=(SUBTITLE_BOX_WIDTH_PX, SUBTITLE_BOX_HEIGHT_PX), color=SUBTITLE_BG_RGB)
+        .with_opacity(SUBTITLE_BG_OPACITY)
         .with_duration(end - start)
         .with_position(("center", VIDEO_HEIGHT_PX - SUBTITLE_BOX_HEIGHT_PX - SUBTITLE_BOX_BOTTOM_MARGIN_PX))
     )
@@ -232,7 +247,7 @@ def _subtitle_clip(text: str, start: float, end: float):
         TextClip(
             text=text,
             font=_subtitle_font_path(),
-            font_size=24,
+            font_size=SUBTITLE_FONT_SIZE,
             size=(SUBTITLE_TEXT_WIDTH_PX, SUBTITLE_TEXT_HEIGHT_PX),
             method="caption",
             color="white",

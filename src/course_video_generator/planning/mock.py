@@ -5,10 +5,15 @@ import re
 from ..models import CoursePlan, HighlightCue, Slide
 
 
+MOCK_MAX_SLIDES = 6
+MOCK_BULLET_MAX_CHARS = 44
+MOCK_TITLE_MAX_CHARS = 18
+
+
 class MockCoursePlanner:
     """Deterministic planner for local smoke tests without LLM calls."""
 
-    def __init__(self, max_slides: int = 6, output_language: str = "zh-CN") -> None:
+    def __init__(self, max_slides: int = MOCK_MAX_SLIDES, output_language: str = "zh-CN") -> None:
         self.max_slides = max(1, max_slides)
         self.output_language = output_language
 
@@ -67,9 +72,9 @@ def _make_bullets(paragraphs: list[str]) -> list[str]:
     bullets = []
     for paragraph in paragraphs:
         cleaned = re.sub(r"\s+", " ", paragraph).strip()
-        sentences = re.split(r"[。！？!?]", cleaned)
+        sentences = re.split(r"[。！？；?!.]", cleaned)
         first_sentence = next((sentence.strip() for sentence in sentences if sentence.strip()), cleaned)
-        bullets.append(first_sentence[:44])
+        bullets.append(first_sentence[:MOCK_BULLET_MAX_CHARS])
     return bullets[:4] or ["Course content summary"]
 
 
@@ -77,7 +82,7 @@ def _slide_title(index: int, bullets: list[str], output_language: str) -> str:
     if index == 1:
         return "课程导入" if _is_chinese_output(output_language) else "Course Introduction"
     first = bullets[0].replace("：", " ")
-    return first[:18] or ("课程页面" if _is_chinese_output(output_language) else f"Course Slide {index}")
+    return first[:MOCK_TITLE_MAX_CHARS] or ("课程页面" if _is_chinese_output(output_language) else f"Course Slide {index}")
 
 
 def _audience(output_language: str) -> str:

@@ -9,6 +9,39 @@ from PIL import Image, ImageDraw, ImageFont
 from ..layout import (
     ACCENT_RGB,
     BG_RGB,
+    CONNECTOR_RGB,
+    FALLBACK_ACCENT_BAR_WIDTH_PX,
+    FALLBACK_BODY_BOLD_FONT_SIZE,
+    FALLBACK_BODY_FONT_SIZE,
+    FALLBACK_CAPTION_BOLD_FONT_SIZE,
+    FALLBACK_CAPTION_FONT_SIZE,
+    FALLBACK_CARD_COLUMN_STEP_PX,
+    FALLBACK_CARD_HEIGHT_PX,
+    FALLBACK_CARD_RADIUS_PX,
+    FALLBACK_CARD_ROW_STEP_PX,
+    FALLBACK_CARD_WIDTH_PX,
+    FALLBACK_CONTENT_WIDTH_PX,
+    FALLBACK_LEFT_PX,
+    FALLBACK_MAX_BULLETS,
+    FALLBACK_MAX_METRICS,
+    FALLBACK_MAX_NODES,
+    FALLBACK_MAX_TABLE_COLUMNS,
+    FALLBACK_MAX_TABLE_ROWS,
+    FALLBACK_PROCESS_MARKER_SIZE_PX,
+    FALLBACK_SIDE_NOTES_HEIGHT_PX,
+    FALLBACK_SIDE_NOTES_LEFT_PX,
+    FALLBACK_SIDE_NOTES_TOP_PX,
+    FALLBACK_SIDE_NOTES_WIDTH_PX,
+    FALLBACK_SMALL_FONT_SIZE,
+    FALLBACK_TABLE_AVAILABLE_HEIGHT_PX,
+    FALLBACK_TABLE_LEFT_PX,
+    FALLBACK_TABLE_MAX_ROW_HEIGHT_PX,
+    FALLBACK_TABLE_MIN_ROW_HEIGHT_PX,
+    FALLBACK_TABLE_TOP_PX,
+    FALLBACK_TABLE_WIDTH_FULL_PX,
+    FALLBACK_TABLE_WIDTH_WITH_NOTES_PX,
+    FALLBACK_TITLE_FONT_SIZE,
+    GRID_LINE_RGB,
     HIGHLIGHT_RGB,
     INK_RGB,
     MUTED_RGB,
@@ -19,6 +52,8 @@ from ..layout import (
     NODE_HEIGHT_IN,
     NODE_WIDTH_IN,
     PANEL_RGB,
+    POWERPOINT_EXPORT_FORMAT_PNG,
+    POWERPOINT_EXPORT_TIMEOUT_SECONDS,
     VIDEO_HEIGHT_PX,
     VIDEO_WIDTH_PX,
     WHITE_RGB,
@@ -53,7 +88,7 @@ def _export_with_powerpoint(pptx_path: Path, output_dir: Path) -> list[Path]:
 $ErrorActionPreference = "Stop"
 $ppt = New-Object -ComObject PowerPoint.Application
 $presentation = $ppt.Presentations.Open("{pptx_path.resolve()}", $true, $false, $false)
-$presentation.SaveAs("{output_dir.resolve()}", 18)
+$presentation.SaveAs("{output_dir.resolve()}", {POWERPOINT_EXPORT_FORMAT_PNG})
 $presentation.Close()
 $ppt.Quit()
 """
@@ -63,7 +98,7 @@ $ppt.Quit()
             check=True,
             capture_output=True,
             text=True,
-            timeout=120,
+            timeout=POWERPOINT_EXPORT_TIMEOUT_SECONDS,
         )
     except (subprocess.SubprocessError, OSError):
         return []
@@ -90,9 +125,9 @@ def _render_video_images(course_plan: CoursePlan, output_dir: Path) -> list[Path
     for slide in course_plan.slides:
         image = Image.new("RGB", (VIDEO_WIDTH_PX, VIDEO_HEIGHT_PX), BG_RGB)
         draw = ImageDraw.Draw(image)
-        draw.rectangle((0, 0, 14, VIDEO_HEIGHT_PX), fill=ACCENT_RGB)
-        draw.text((72, 44), course_plan.course_title, fill=MUTED_RGB, font=fonts["small"])
-        _draw_wrapped_text(draw, slide.title, (72, 90), 1030, fonts["title"], INK_RGB, max_lines=2)
+        draw.rectangle((0, 0, FALLBACK_ACCENT_BAR_WIDTH_PX, VIDEO_HEIGHT_PX), fill=ACCENT_RGB)
+        draw.text((FALLBACK_LEFT_PX, 44), course_plan.course_title, fill=MUTED_RGB, font=fonts["small"])
+        _draw_wrapped_text(draw, slide.title, (FALLBACK_LEFT_PX, 90), FALLBACK_CONTENT_WIDTH_PX, fonts["title"], INK_RGB, max_lines=2)
         _draw_visual(draw, slide, fonts)
         path = output_dir / f"slide-{slide.slide_number:03d}.png"
         image.save(path)
@@ -103,13 +138,13 @@ def _render_video_images(course_plan: CoursePlan, output_dir: Path) -> list[Path
 def _render_title_image(course_plan: CoursePlan, output_dir: Path, fonts: dict[str, ImageFont.FreeTypeFont]) -> Path:
     image = Image.new("RGB", (VIDEO_WIDTH_PX, VIDEO_HEIGHT_PX), BG_RGB)
     draw = ImageDraw.Draw(image)
-    draw.rectangle((0, 0, 14, VIDEO_HEIGHT_PX), fill=ACCENT_RGB)
-    draw.text((72, 58), "COURSE VIDEO", fill=ACCENT_RGB, font=fonts["small_bold"])
-    _draw_wrapped_text(draw, course_plan.course_title, (72, 130), 1030, fonts["title"], INK_RGB, max_lines=2)
+    draw.rectangle((0, 0, FALLBACK_ACCENT_BAR_WIDTH_PX, VIDEO_HEIGHT_PX), fill=ACCENT_RGB)
+    draw.text((FALLBACK_LEFT_PX, 58), "COURSE VIDEO", fill=ACCENT_RGB, font=fonts["small_bold"])
+    _draw_wrapped_text(draw, course_plan.course_title, (FALLBACK_LEFT_PX, 130), FALLBACK_CONTENT_WIDTH_PX, fonts["title"], INK_RGB, max_lines=2)
     if course_plan.audience:
         _draw_wrapped_text(draw, course_plan.audience, (76, 250), 900, fonts["caption"], MUTED_RGB, max_lines=2)
     y = 340
-    for objective in course_plan.learning_objectives[:4]:
+    for objective in course_plan.learning_objectives[:FALLBACK_MAX_BULLETS]:
         draw.ellipse((78, y + 10, 92, y + 24), fill=HIGHLIGHT_RGB)
         _draw_wrapped_text(draw, objective, (112, y), 1000, fonts["body"], INK_RGB, max_lines=1)
         y += 62
@@ -134,7 +169,7 @@ def _draw_visual(draw: ImageDraw.ImageDraw, slide: Slide, fonts: dict[str, Image
 
 def _draw_bullets(draw: ImageDraw.ImageDraw, slide: Slide, fonts: dict[str, ImageFont.FreeTypeFont]) -> None:
     y = 210
-    for index, bullet in enumerate(slide.bullet_points[:4], start=1):
+    for index, bullet in enumerate(slide.bullet_points[:FALLBACK_MAX_BULLETS], start=1):
         draw.ellipse((76, y + 10, 92, y + 26), fill=HIGHLIGHT_RGB)
         _draw_wrapped_text(draw, bullet, (110, y), 1010, fonts["body"], INK_RGB, max_lines=2)
         detail = slide.detail_points[index - 1] if index - 1 < len(slide.detail_points) else ""
@@ -144,11 +179,11 @@ def _draw_bullets(draw: ImageDraw.ImageDraw, slide: Slide, fonts: dict[str, Imag
 
 
 def _draw_table(draw: ImageDraw.ImageDraw, slide: Slide, fonts: dict[str, ImageFont.FreeTypeFont]) -> None:
-    columns = slide.visual.columns[:4]
-    rows = [row[: len(columns)] for row in slide.visual.rows[:5]]
-    x0, y0 = 76, 190
-    table_w = 1060 if has_side_notes(slide) else 1120
-    row_h = max(58, min(92, 310 // max(1, len(rows) + 1)))
+    columns = slide.visual.columns[:FALLBACK_MAX_TABLE_COLUMNS]
+    rows = [row[: len(columns)] for row in slide.visual.rows[:FALLBACK_MAX_TABLE_ROWS]]
+    x0, y0 = FALLBACK_TABLE_LEFT_PX, FALLBACK_TABLE_TOP_PX
+    table_w = FALLBACK_TABLE_WIDTH_WITH_NOTES_PX if has_side_notes(slide) else FALLBACK_TABLE_WIDTH_FULL_PX
+    row_h = max(FALLBACK_TABLE_MIN_ROW_HEIGHT_PX, min(FALLBACK_TABLE_MAX_ROW_HEIGHT_PX, FALLBACK_TABLE_AVAILABLE_HEIGHT_PX // max(1, len(rows) + 1)))
     col_w = table_w // max(1, len(columns))
     for col, text in enumerate(columns):
         box = (x0 + col * col_w, y0, x0 + (col + 1) * col_w, y0 + row_h)
@@ -158,31 +193,39 @@ def _draw_table(draw: ImageDraw.ImageDraw, slide: Slide, fonts: dict[str, ImageF
         for col, _ in enumerate(columns):
             text = row[col] if col < len(row) else ""
             box = (x0 + col * col_w, y0 + row_index * row_h, x0 + (col + 1) * col_w, y0 + (row_index + 1) * row_h)
-            draw.rectangle(box, fill=PANEL_RGB if row_index % 2 else BG_RGB, outline=(218, 226, 224))
+            draw.rectangle(box, fill=PANEL_RGB if row_index % 2 else BG_RGB, outline=GRID_LINE_RGB)
             _draw_wrapped_text(draw, text, (box[0] + 10, box[1] + 12), col_w - 20, fonts["caption"], INK_RGB, 2)
     if has_side_notes(slide):
         _draw_side_notes(draw, slide, fonts)
 
 
 def _draw_metric_cards(draw: ImageDraw.ImageDraw, slide: Slide, fonts: dict[str, ImageFont.FreeTypeFont]) -> None:
-    metrics = slide.visual.metrics[:4]
-    items = metrics or [{"value": f"{i:02d}", "label": item, "context": ""} for i, item in enumerate(slide.visual.items[:4], start=1)]
+    metrics = slide.visual.metrics[:FALLBACK_MAX_METRICS]
+    items = metrics or [{"value": f"{i:02d}", "label": item, "context": ""} for i, item in enumerate(slide.visual.items[:FALLBACK_MAX_METRICS], start=1)]
     for index, metric in enumerate(items):
         row, col = divmod(index, 2)
-        x, y = 76 + col * 520, 200 + row * 145
-        draw.rounded_rectangle((x, y, x + 480, y + 110), radius=8, fill=PANEL_RGB, outline=(218, 226, 224))
+        x, y = FALLBACK_TABLE_LEFT_PX + col * FALLBACK_CARD_COLUMN_STEP_PX, 200 + row * FALLBACK_CARD_ROW_STEP_PX
+        draw.rounded_rectangle(
+            (x, y, x + FALLBACK_CARD_WIDTH_PX, y + FALLBACK_CARD_HEIGHT_PX),
+            radius=FALLBACK_CARD_RADIUS_PX,
+            fill=PANEL_RGB,
+            outline=GRID_LINE_RGB,
+        )
         draw.text((x + 22, y + 22), metric.get("value", ""), fill=HIGHLIGHT_RGB, font=fonts["body_bold"])
         _draw_wrapped_text(draw, metric.get("label", ""), (x + 150, y + 20), 300, fonts["caption_bold"], INK_RGB, 1)
         _draw_wrapped_text(draw, metric.get("context", ""), (x + 150, y + 56), 300, fonts["caption"], MUTED_RGB, 1)
 
 
 def _draw_process(draw: ImageDraw.ImageDraw, slide: Slide, fonts: dict[str, ImageFont.FreeTypeFont]) -> None:
-    items = (slide.visual.items or slide.bullet_points)[:4]
-    width = 1000 if has_side_notes(slide) else 1120
+    items = (slide.visual.items or slide.bullet_points)[:FALLBACK_MAX_BULLETS]
+    width = FALLBACK_TABLE_WIDTH_WITH_NOTES_PX if has_side_notes(slide) else FALLBACK_TABLE_WIDTH_FULL_PX
     step_w = width // max(1, len(items))
     for index, item in enumerate(items, start=1):
-        x, y = 76 + (index - 1) * step_w, 220
-        draw.ellipse((x, y, x + 42, y + 42), fill=HIGHLIGHT_RGB if index == 1 else ACCENT_RGB)
+        x, y = FALLBACK_TABLE_LEFT_PX + (index - 1) * step_w, 220
+        draw.ellipse(
+            (x, y, x + FALLBACK_PROCESS_MARKER_SIZE_PX, y + FALLBACK_PROCESS_MARKER_SIZE_PX),
+            fill=HIGHLIGHT_RGB if index == 1 else ACCENT_RGB,
+        )
         draw.text((x + 14, y + 8), str(index), fill=WHITE_RGB, font=fonts["caption_bold"])
         if index < len(items):
             draw.rectangle((x + 52, y + 20, x + step_w - 18, y + 24), fill=ACCENT_RGB)
@@ -192,7 +235,7 @@ def _draw_process(draw: ImageDraw.ImageDraw, slide: Slide, fonts: dict[str, Imag
 
 
 def _draw_node_map(draw: ImageDraw.ImageDraw, slide: Slide, fonts: dict[str, ImageFont.FreeTypeFont]) -> None:
-    items = (slide.visual.items or slide.bullet_points)[:8]
+    items = (slide.visual.items or slide.bullet_points)[:FALLBACK_MAX_NODES]
     positions = node_positions_in(len(items))
     center_x = inch_to_px(NODE_CENTER_X_IN)
     center_y = inch_to_px(NODE_CENTER_Y_IN)
@@ -201,7 +244,7 @@ def _draw_node_map(draw: ImageDraw.ImageDraw, slide: Slide, fonts: dict[str, Ima
     for x_in, y_in in positions:
         x = inch_to_px(x_in)
         y = inch_to_px(y_in)
-        draw.line((x + node_w // 2, y + node_h // 2, center_x, center_y), fill=(204, 217, 214), width=3)
+        draw.line((x + node_w // 2, y + node_h // 2, center_x, center_y), fill=CONNECTOR_RGB, width=3)
 
     center_box = (
         inch_to_px(NODE_CENTER_X_IN - NODE_CENTER_WIDTH_IN / 2),
@@ -214,13 +257,18 @@ def _draw_node_map(draw: ImageDraw.ImageDraw, slide: Slide, fonts: dict[str, Ima
     for item, (x_in, y_in) in zip(items, positions):
         x = inch_to_px(x_in)
         y = inch_to_px(y_in)
-        draw.rounded_rectangle((x, y, x + node_w, y + node_h), radius=8, fill=PANEL_RGB, outline=(204, 217, 214))
+        draw.rounded_rectangle((x, y, x + node_w, y + node_h), radius=FALLBACK_CARD_RADIUS_PX, fill=PANEL_RGB, outline=CONNECTOR_RGB)
         _draw_wrapped_text(draw, item, (x + 12, y + 20), node_w - 24, fonts["caption_bold"], INK_RGB, 1)
 
 
 def _draw_side_notes(draw: ImageDraw.ImageDraw, slide: Slide, fonts: dict[str, ImageFont.FreeTypeFont]) -> None:
-    x, y = 970, 190
-    draw.rounded_rectangle((x, y, x + 235, y + 360), radius=8, fill=(255, 255, 255), outline=(218, 226, 224))
+    x, y = FALLBACK_SIDE_NOTES_LEFT_PX, FALLBACK_SIDE_NOTES_TOP_PX
+    draw.rounded_rectangle(
+        (x, y, x + FALLBACK_SIDE_NOTES_WIDTH_PX, y + FALLBACK_SIDE_NOTES_HEIGHT_PX),
+        radius=FALLBACK_CARD_RADIUS_PX,
+        fill=WHITE_RGB,
+        outline=GRID_LINE_RGB,
+    )
     draw.text((x + 18, y + 18), "NOTES", fill=ACCENT_RGB, font=fonts["small_bold"])
     note_y = y + 54
     for index, bullet in enumerate(slide.bullet_points[:3], start=1):
@@ -269,13 +317,13 @@ def _wrap_text(draw: ImageDraw.ImageDraw, text: str, max_width: int, font: Image
 def _load_fonts() -> dict[str, ImageFont.FreeTypeFont]:
     font_path = _font_path()
     return {
-        "title": ImageFont.truetype(font_path, 35),
-        "body": ImageFont.truetype(font_path, 24),
-        "body_bold": ImageFont.truetype(font_path, 25),
-        "caption": ImageFont.truetype(font_path, 17),
-        "caption_bold": ImageFont.truetype(font_path, 18),
-        "small": ImageFont.truetype(font_path, 15),
-        "small_bold": ImageFont.truetype(font_path, 15),
+        "title": ImageFont.truetype(font_path, FALLBACK_TITLE_FONT_SIZE),
+        "body": ImageFont.truetype(font_path, FALLBACK_BODY_FONT_SIZE),
+        "body_bold": ImageFont.truetype(font_path, FALLBACK_BODY_BOLD_FONT_SIZE),
+        "caption": ImageFont.truetype(font_path, FALLBACK_CAPTION_FONT_SIZE),
+        "caption_bold": ImageFont.truetype(font_path, FALLBACK_CAPTION_BOLD_FONT_SIZE),
+        "small": ImageFont.truetype(font_path, FALLBACK_SMALL_FONT_SIZE),
+        "small_bold": ImageFont.truetype(font_path, FALLBACK_SMALL_FONT_SIZE),
     }
 
 

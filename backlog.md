@@ -96,12 +96,14 @@ This backlog tracks progress toward the take-home MVP.
 | Done | Add highlight overlays | Uses timed orange boxes from highlight cue ratios and visual-type-aware regions. |
 | Done | Add subtitles | Writes SRT file and burns subtitles into the final MP4 by default. |
 | Done | Encode final MP4 | MoviePy writes `outputs/<run_id>/video/final.mp4` through FFmpeg. |
+| Done | Centralize video/render layout constants | Shared slide/video geometry and styling values now live in `layout.py`; renderers no longer rely on raw PowerPoint shape IDs. |
+| Done | Keep mock video smoke tests bounded | Mock TTS duration estimates are capped so local MP4 tests complete without multi-minute encodes from long scripts. |
 
 ## Milestone 6: Demo Readiness
 
 | Status | Task | Notes |
 | --- | --- | --- |
-| Done | Add sample course script | Added a small Chinese sample until the provided attachment is available. |
+| Done | Add sample course script | Added a small readable Chinese sample until the provided attachment is available. |
 | Done | Generate sample artifacts | Mock MoviePy run generated PPTX, audio manifests, subtitles, and MP4. |
 | Doing | Complete README | Current README covers skeleton; update again when real MP4 path exists. |
 | Done | Run smoke test | Verified a clean mock run from sample input to MP4. |

@@ -4,30 +4,152 @@ from pathlib import Path
 
 from pptx import Presentation
 from pptx.dml.color import RGBColor
-from pptx.enum.shapes import MSO_CONNECTOR
+from pptx.enum.shapes import MSO_CONNECTOR, MSO_SHAPE
 from pptx.enum.text import PP_ALIGN, MSO_AUTO_SIZE
 from pptx.util import Inches, Pt
 
 from ..layout import (
+    ACCENT_BAR_WIDTH_IN,
     ACCENT_RGB,
     BG_RGB,
+    BULLET_DETAIL_HEIGHT_IN,
+    BULLET_DETAIL_LEFT_IN,
+    BULLET_DETAIL_STEP_IN,
+    BULLET_DETAIL_TOP_OFFSET_IN,
+    BULLET_DETAIL_WIDTH_IN,
+    BULLET_DOT_LEFT_IN,
+    BULLET_DOT_SIZE_IN,
+    BULLET_DOT_TOP_OFFSET_IN,
+    BULLET_MAX_ITEMS,
+    BULLET_STEP_IN,
+    BULLET_TEXT_HEIGHT_IN,
+    BULLET_TEXT_LEFT_IN,
+    BULLET_TEXT_WIDTH_FULL_IN,
+    BULLET_TEXT_WIDTH_WITH_NOTES_OFFSET_IN,
+    BULLET_TOP_IN,
+    COMPARISON_BAND_HEIGHT_IN,
+    COMPARISON_DETAIL_LEFT_OFFSET_IN,
+    COMPARISON_HEADER_HEIGHT_IN,
+    COMPARISON_HEADER_TOP_OFFSET_IN,
+    COMPARISON_LABEL_WIDTH_IN,
+    COMPARISON_ROW_HEIGHT_IN,
+    COMPARISON_TEXT_HEIGHT_IN,
+    COMPARISON_TEXT_TOP_OFFSET_IN,
+    COMPARISON_TOP_IN,
+    CONNECTOR_RGB,
     CONTENT_FULL_WIDTH_IN,
     CONTENT_LEFT_IN,
     CONTENT_WITH_NOTES_WIDTH_IN,
+    FUNNEL_LAYER_HEIGHT_IN,
+    FUNNEL_LEFT_IN,
+    FUNNEL_MAX_WIDTH_IN,
+    FUNNEL_ROW_STEP_IN,
+    FUNNEL_TOP_IN,
+    FUNNEL_WIDTH_STEP_IN,
+    GRID_LINE_RGB,
+    HEADER_HEIGHT_IN,
+    HEADER_LEFT_IN,
+    HEADER_TOP_IN,
+    HEADER_WIDTH_IN,
     HIGHLIGHT_RGB,
     INK_RGB,
+    METRIC_CARD_COLUMN_STEP_IN,
+    METRIC_CARD_FEATURED_RGB,
+    METRIC_CARD_HEIGHT_IN,
+    METRIC_CARD_LEFT_IN,
+    METRIC_CARD_ROW_STEP_IN,
+    METRIC_CARD_TOP_IN,
+    METRIC_CARD_WIDTH_IN,
     MUTED_RGB,
     NODE_CENTER_HEIGHT_IN,
     NODE_CENTER_WIDTH_IN,
     NODE_CENTER_X_IN,
     NODE_CENTER_Y_IN,
     NODE_HEIGHT_IN,
+    NODE_TEXT_HEIGHT_IN,
+    NODE_TEXT_LEFT_OFFSET_IN,
+    NODE_TEXT_TOP_OFFSET_IN,
+    NODE_TEXT_WIDTH_OFFSET_IN,
     NODE_WIDTH_IN,
+    NOTES_HEIGHT_IN,
+    NOTES_INSET_IN,
+    NOTES_ITEM_HEIGHT_IN,
+    NOTES_ITEM_STEP_IN,
+    NOTES_ITEM_TOP_IN,
     NOTES_LEFT_IN,
+    NOTES_TITLE_TOP_IN,
+    NOTES_TOP_IN,
     NOTES_WIDTH_IN,
+    PAGE_MARKER_HEIGHT_IN,
+    PAGE_MARKER_LEFT_IN,
+    PAGE_MARKER_TOP_IN,
+    PAGE_MARKER_WIDTH_IN,
     PANEL_RGB,
+    PPT_FONT_SIZE_BODY,
+    PPT_FONT_SIZE_BODY_LARGE,
+    PPT_FONT_SIZE_BODY_SMALL,
+    PPT_FONT_SIZE_BULLET,
+    PPT_FONT_SIZE_CAPTION,
+    PPT_FONT_SIZE_OBJECTIVES,
+    PPT_FONT_SIZE_SMALL,
+    PPT_FONT_SIZE_TABLE,
+    PPT_FONT_SIZE_TABLE_COMPACT,
+    PPT_FONT_SIZE_TAKEAWAY,
+    PPT_FONT_SIZE_TINY,
+    PPT_FONT_SIZE_TITLE,
+    PPT_TABLE_COMPACT_TEXT_THRESHOLD,
+    PROCESS_MARKER_SIZE_IN,
+    PROCESS_TOP_IN,
+    QUADRANT_HEIGHT_IN,
+    QUADRANT_LEFT_IN,
+    QUADRANT_TOP_IN,
+    QUADRANT_WIDTH_IN,
+    RANKING_MARKER_SIZE_IN,
+    RANKING_ROW_STEP_IN,
+    RANKING_TOP_IN,
     SLIDE_HEIGHT_IN,
+    SLIDE_TITLE_HEIGHT_IN,
+    SLIDE_TITLE_LEFT_IN,
+    SLIDE_TITLE_TOP_IN,
+    SLIDE_TITLE_WIDTH_IN,
     SLIDE_WIDTH_IN,
+    TABLE_AVAILABLE_HEIGHT_FULL_IN,
+    TABLE_AVAILABLE_HEIGHT_WITH_NOTES_IN,
+    TABLE_CELL_HORIZONTAL_MARGIN_IN,
+    TABLE_CELL_VERTICAL_MARGIN_IN,
+    TABLE_MAX_COLUMNS,
+    TABLE_MAX_ROW_HEIGHT_IN,
+    TABLE_MAX_ROWS,
+    TABLE_MIN_ROW_HEIGHT_IN,
+    TABLE_TOP_IN,
+    TAKEAWAY_PANEL_HEIGHT_IN,
+    TAKEAWAY_PANEL_LEFT_IN,
+    TAKEAWAY_PANEL_TOP_IN,
+    TAKEAWAY_PANEL_WIDTH_IN,
+    TAKEAWAY_SUPPORT_LEFT_IN,
+    TAKEAWAY_SUPPORT_STEP_IN,
+    TAKEAWAY_SUPPORT_TEXT_LEFT_IN,
+    TAKEAWAY_SUPPORT_TOP_IN,
+    TAKEAWAY_SUPPORT_WIDTH_FULL_IN,
+    TAKEAWAY_SUPPORT_WIDTH_WITH_NOTES_IN,
+    TEXTBOX_MARGIN_IN,
+    TITLE_AUDIENCE_HEIGHT_IN,
+    TITLE_AUDIENCE_LEFT_IN,
+    TITLE_AUDIENCE_TOP_IN,
+    TITLE_AUDIENCE_WIDTH_IN,
+    TITLE_LABEL_HEIGHT_IN,
+    TITLE_LABEL_LEFT_IN,
+    TITLE_LABEL_TOP_IN,
+    TITLE_LABEL_WIDTH_IN,
+    TITLE_MAIN_HEIGHT_IN,
+    TITLE_MAIN_LEFT_IN,
+    TITLE_MAIN_TOP_IN,
+    TITLE_MAIN_WIDTH_IN,
+    TITLE_OBJECTIVES_HEIGHT_IN,
+    TITLE_OBJECTIVES_LEFT_IN,
+    TITLE_OBJECTIVES_TOP_IN,
+    TITLE_OBJECTIVES_WIDTH_IN,
+    TITLE_MAX_OBJECTIVES,
     WHITE_RGB,
     content_width_in,
     has_side_notes,
@@ -85,44 +207,44 @@ def _add_title_slide(presentation: Presentation, course_plan: CoursePlan) -> Non
     _add_textbox(
         slide,
         "COURSE VIDEO",
-        left=0.95,
-        top=0.75,
-        width=2.5,
-        height=0.3,
-        font_size=11,
+        left=TITLE_LABEL_LEFT_IN,
+        top=TITLE_LABEL_TOP_IN,
+        width=TITLE_LABEL_WIDTH_IN,
+        height=TITLE_LABEL_HEIGHT_IN,
+        font_size=PPT_FONT_SIZE_SMALL,
         bold=True,
         color=ACCENT,
     )
     _add_textbox(
         slide,
         course_plan.course_title,
-        left=0.9,
-        top=1.6,
-        width=12.8,
-        height=1.3,
-        font_size=38,
+        left=TITLE_MAIN_LEFT_IN,
+        top=TITLE_MAIN_TOP_IN,
+        width=TITLE_MAIN_WIDTH_IN,
+        height=TITLE_MAIN_HEIGHT_IN,
+        font_size=PPT_FONT_SIZE_TITLE,
         bold=True,
         color=INK,
     )
     _add_textbox(
         slide,
         course_plan.audience or "Course learners",
-        left=0.95,
-        top=3.0,
-        width=10.5,
-        height=0.45,
-        font_size=15,
+        left=TITLE_AUDIENCE_LEFT_IN,
+        top=TITLE_AUDIENCE_TOP_IN,
+        width=TITLE_AUDIENCE_WIDTH_IN,
+        height=TITLE_AUDIENCE_HEIGHT_IN,
+        font_size=PPT_FONT_SIZE_BODY,
         color=MUTED,
     )
-    objective_text = "\n".join(f"- {objective}" for objective in course_plan.learning_objectives[:5])
+    objective_text = "\n".join(f"- {objective}" for objective in course_plan.learning_objectives[:TITLE_MAX_OBJECTIVES])
     _add_textbox(
         slide,
         objective_text,
-        left=1.05,
-        top=4.0,
-        width=12.4,
-        height=2.2,
-        font_size=20,
+        left=TITLE_OBJECTIVES_LEFT_IN,
+        top=TITLE_OBJECTIVES_TOP_IN,
+        width=TITLE_OBJECTIVES_WIDTH_IN,
+        height=TITLE_OBJECTIVES_HEIGHT_IN,
+        font_size=PPT_FONT_SIZE_OBJECTIVES,
         color=INK,
     )
 
@@ -134,20 +256,20 @@ def _add_content_slide(presentation: Presentation, course_title: str, slide_mode
     _add_textbox(
         slide,
         course_title,
-        left=0.9,
-        top=0.55,
-        width=11.8,
-        height=0.35,
-        font_size=13,
+        left=HEADER_LEFT_IN,
+        top=HEADER_TOP_IN,
+        width=HEADER_WIDTH_IN,
+        height=HEADER_HEIGHT_IN,
+        font_size=PPT_FONT_SIZE_BODY_SMALL,
         color=MUTED,
     )
     _add_textbox(
         slide,
         slide_model.title,
-        left=0.9,
-        top=1.15,
-        width=13.1,
-        height=0.85,
+        left=SLIDE_TITLE_LEFT_IN,
+        top=SLIDE_TITLE_TOP_IN,
+        width=SLIDE_TITLE_WIDTH_IN,
+        height=SLIDE_TITLE_HEIGHT_IN,
         font_size=_title_font_size(slide_model),
         bold=True,
         color=INK,
@@ -187,48 +309,63 @@ def _paint_background(slide) -> None:
 
 
 def _add_accent_bar(slide) -> None:
-    shape = slide.shapes.add_shape(1, Inches(0), Inches(0), Inches(0.18), SLIDE_HEIGHT)
+    shape = slide.shapes.add_shape(MSO_SHAPE.RECTANGLE, Inches(0), Inches(0), Inches(ACCENT_BAR_WIDTH_IN), SLIDE_HEIGHT)
     shape.fill.solid()
     shape.fill.fore_color.rgb = ACCENT
     shape.line.fill.background()
 
 
 def _add_bullets(slide, slide_model: Slide) -> None:
-    top = 2.45
-    text_width = CONTENT_WITH_NOTES_WIDTH - 0.55 if has_side_notes(slide_model) else 12.3
-    for index, bullet in enumerate(slide_model.bullet_points[:4], start=1):
+    text_width = (
+        CONTENT_WITH_NOTES_WIDTH - BULLET_TEXT_WIDTH_WITH_NOTES_OFFSET_IN
+        if has_side_notes(slide_model)
+        else BULLET_TEXT_WIDTH_FULL_IN
+    )
+    for index, bullet in enumerate(slide_model.bullet_points[:BULLET_MAX_ITEMS], start=1):
         detail = _detail_for(slide_model, index)
-        y = top + (index - 1) * (1.12 if slide_model.detail_points else 1.0)
-        dot = slide.shapes.add_shape(9, Inches(1.0), Inches(y + 0.12), Inches(0.12), Inches(0.12))
+        y = BULLET_TOP_IN + (index - 1) * (BULLET_DETAIL_STEP_IN if slide_model.detail_points else BULLET_STEP_IN)
+        dot = slide.shapes.add_shape(
+            MSO_SHAPE.OVAL,
+            Inches(BULLET_DOT_LEFT_IN),
+            Inches(y + BULLET_DOT_TOP_OFFSET_IN),
+            Inches(BULLET_DOT_SIZE_IN),
+            Inches(BULLET_DOT_SIZE_IN),
+        )
         dot.fill.solid()
         dot.fill.fore_color.rgb = HIGHLIGHT
         dot.line.fill.background()
         _add_textbox(
             slide,
             bullet,
-            left=1.3,
+            left=BULLET_TEXT_LEFT_IN,
             top=y,
             width=text_width,
-            height=0.7,
-            font_size=21,
+            height=BULLET_TEXT_HEIGHT_IN,
+            font_size=PPT_FONT_SIZE_BULLET,
             color=INK,
         )
         if detail:
             _add_textbox(
                 slide,
                 detail,
-                left=1.42,
-                top=y + 0.52,
-                width=11.5,
-                height=0.36,
-                font_size=13,
+                left=BULLET_DETAIL_LEFT_IN,
+                top=y + BULLET_DETAIL_TOP_OFFSET_IN,
+                width=BULLET_DETAIL_WIDTH_IN,
+                height=BULLET_DETAIL_HEIGHT_IN,
+                font_size=PPT_FONT_SIZE_BODY_SMALL,
                 color=MUTED,
             )
 
 
 def _add_takeaway_layout(slide, slide_model: Slide) -> None:
-    support_width = 4.85 if has_side_notes(slide_model) else 7.2
-    panel = slide.shapes.add_shape(1, Inches(0.9), Inches(2.25), Inches(4.35), Inches(4.8))
+    support_width = TAKEAWAY_SUPPORT_WIDTH_WITH_NOTES_IN if has_side_notes(slide_model) else TAKEAWAY_SUPPORT_WIDTH_FULL_IN
+    panel = slide.shapes.add_shape(
+        MSO_SHAPE.RECTANGLE,
+        Inches(TAKEAWAY_PANEL_LEFT_IN),
+        Inches(TAKEAWAY_PANEL_TOP_IN),
+        Inches(TAKEAWAY_PANEL_WIDTH_IN),
+        Inches(TAKEAWAY_PANEL_HEIGHT_IN),
+    )
     panel.fill.solid()
     panel.fill.fore_color.rgb = PANEL
     panel.line.color.rgb = ACCENT
@@ -240,7 +377,7 @@ def _add_takeaway_layout(slide, slide_model: Slide) -> None:
         top=2.55,
         width=1.7,
         height=0.35,
-        font_size=15,
+        font_size=PPT_FONT_SIZE_BODY,
         bold=True,
         color=ACCENT,
     )
@@ -252,7 +389,7 @@ def _add_takeaway_layout(slide, slide_model: Slide) -> None:
         top=3.1,
         width=3.65,
         height=1.45,
-        font_size=24,
+        font_size=PPT_FONT_SIZE_TAKEAWAY,
         bold=True,
         color=INK,
     )
@@ -263,31 +400,31 @@ def _add_takeaway_layout(slide, slide_model: Slide) -> None:
         top=4.85,
         width=3.65,
         height=1.25,
-        font_size=13,
+        font_size=PPT_FONT_SIZE_BODY_SMALL,
         color=MUTED,
     )
 
     for index, bullet in enumerate(slide_model.bullet_points[1:4], start=1):
-        y = 2.55 + (index - 1) * 1.25
+        y = TAKEAWAY_SUPPORT_TOP_IN + (index - 1) * TAKEAWAY_SUPPORT_STEP_IN
         _add_textbox(
             slide,
             f"{index:02d}",
-            left=6.0,
+            left=TAKEAWAY_SUPPORT_LEFT_IN,
             top=y,
             width=0.45,
             height=0.3,
-            font_size=12,
+            font_size=PPT_FONT_SIZE_CAPTION,
             bold=True,
             color=HIGHLIGHT,
         )
         _add_textbox(
             slide,
             _combine_bullet_and_detail(slide_model, index + 1, bullet),
-            left=6.55,
+            left=TAKEAWAY_SUPPORT_TEXT_LEFT_IN,
             top=y - 0.04,
             width=support_width,
             height=0.72,
-            font_size=18,
+            font_size=PPT_FONT_SIZE_BODY_LARGE,
             color=INK,
         )
 
@@ -301,34 +438,79 @@ def _add_comparison_layout(slide, slide_model: Slide) -> None:
         for item in _visual_items(slide_model, max_items=4, combine_details=True)
     ]
     left = CONTENT_LEFT
-    top = 2.35
+    top = COMPARISON_TOP_IN
     content_width = _content_width(slide_model)
-    row_height = 0.95
-    _add_textbox(slide, _visual_title(slide_model, "Object"), left, top - 0.42, 2.6, 0.28, 12, ACCENT, bold=True)
-    _add_textbox(slide, "Key Point", left + 3.1, top - 0.42, content_width - 3.7, 0.28, 12, ACCENT, bold=True)
+    row_height = COMPARISON_ROW_HEIGHT_IN
+    _add_textbox(
+        slide,
+        _visual_title(slide_model, "Object"),
+        left,
+        top - COMPARISON_HEADER_TOP_OFFSET_IN,
+        COMPARISON_LABEL_WIDTH_IN,
+        COMPARISON_HEADER_HEIGHT_IN,
+        12,
+        ACCENT,
+        bold=True,
+    )
+    _add_textbox(
+        slide,
+        "Key Point",
+        left + COMPARISON_DETAIL_LEFT_OFFSET_IN,
+        top - COMPARISON_HEADER_TOP_OFFSET_IN,
+        content_width - COMPARISON_DETAIL_LEFT_OFFSET_IN,
+        COMPARISON_HEADER_HEIGHT_IN,
+        12,
+        ACCENT,
+        bold=True,
+    )
     for index, (label, detail) in enumerate(items):
         y = top + index * row_height
-        band = slide.shapes.add_shape(1, Inches(left), Inches(y), Inches(content_width), Inches(0.72))
+        band = slide.shapes.add_shape(
+            MSO_SHAPE.RECTANGLE,
+            Inches(left),
+            Inches(y),
+            Inches(content_width),
+            Inches(COMPARISON_BAND_HEIGHT_IN),
+        )
         band.fill.solid()
         band.fill.fore_color.rgb = PANEL if index % 2 == 0 else BG
-        band.line.color.rgb = RGBColor(218, 226, 224)
+        band.line.color.rgb = RGBColor(*GRID_LINE_RGB)
         band.line.width = Pt(0.5)
-        _add_textbox(slide, label, left + 0.25, y + 0.12, 2.5, 0.36, 16, INK, bold=True)
-        _add_textbox(slide, detail, left + 3.1, y + 0.12, content_width - 3.65, 0.36, 16, INK)
+        _add_textbox(
+            slide,
+            label,
+            left + NOTES_INSET_IN,
+            y + COMPARISON_TEXT_TOP_OFFSET_IN,
+            COMPARISON_LABEL_WIDTH_IN,
+            COMPARISON_TEXT_HEIGHT_IN,
+            16,
+            INK,
+            bold=True,
+        )
+        _add_textbox(
+            slide,
+            detail,
+            left + COMPARISON_DETAIL_LEFT_OFFSET_IN,
+            y + COMPARISON_TEXT_TOP_OFFSET_IN,
+            content_width - COMPARISON_DETAIL_LEFT_OFFSET_IN - NOTES_INSET_IN,
+            COMPARISON_TEXT_HEIGHT_IN,
+            16,
+            INK,
+        )
 
 
 def _add_table_layout(slide, slide_model: Slide) -> None:
-    columns = slide_model.visual.columns[:4]
-    rows = [row[: len(columns)] for row in slide_model.visual.rows[:5]]
+    columns = slide_model.visual.columns[:TABLE_MAX_COLUMNS]
+    rows = [row[: len(columns)] for row in slide_model.visual.rows[:TABLE_MAX_ROWS]]
     if not columns or not rows:
         return
     content_width = _content_width(slide_model)
     left = Inches(CONTENT_LEFT)
-    top = Inches(2.3)
+    top = Inches(TABLE_TOP_IN)
     width = Inches(content_width)
     row_count = len(rows) + 1
-    available_height = 3.75 if has_side_notes(slide_model) else 4.45
-    row_height = min(1.22, max(0.72, available_height / row_count))
+    available_height = TABLE_AVAILABLE_HEIGHT_WITH_NOTES_IN if has_side_notes(slide_model) else TABLE_AVAILABLE_HEIGHT_FULL_IN
+    row_height = min(TABLE_MAX_ROW_HEIGHT_IN, max(TABLE_MIN_ROW_HEIGHT_IN, available_height / row_count))
     height = Inches(row_height * row_count)
     table_shape = slide.shapes.add_table(len(rows) + 1, len(columns), left, top, width, height)
     table = table_shape.table
@@ -348,11 +530,17 @@ def _add_table_layout(slide, slide_model: Slide) -> None:
 
 def _add_ranking_layout(slide, slide_model: Slide) -> None:
     left = CONTENT_LEFT
-    top = 2.35
+    top = RANKING_TOP_IN
     text_width = _content_width(slide_model) - 1.0
     for index, bullet in enumerate(_visual_items(slide_model, max_items=4, combine_details=True), start=1):
-        y = top + (index - 1) * 0.98
-        marker = slide.shapes.add_shape(9, Inches(left), Inches(y), Inches(0.52), Inches(0.52))
+        y = top + (index - 1) * RANKING_ROW_STEP_IN
+        marker = slide.shapes.add_shape(
+            MSO_SHAPE.OVAL,
+            Inches(left),
+            Inches(y),
+            Inches(RANKING_MARKER_SIZE_IN),
+            Inches(RANKING_MARKER_SIZE_IN),
+        )
         marker.fill.solid()
         marker.fill.fore_color.rgb = HIGHLIGHT if index == 1 else ACCENT
         marker.line.fill.background()
@@ -374,18 +562,24 @@ def _add_process_layout(slide, slide_model: Slide) -> None:
     items = _visual_items(slide_model, max_items=4)
     count = min(4, len(items))
     left = CONTENT_LEFT
-    top = 2.5
+    top = PROCESS_TOP_IN
     content_width = _content_width(slide_model) - 0.1
     width = content_width / max(1, count)
     for index, bullet in enumerate(items[:count], start=1):
         x = left + (index - 1) * width
-        marker = slide.shapes.add_shape(9, Inches(x), Inches(top), Inches(0.54), Inches(0.54))
+        marker = slide.shapes.add_shape(
+            MSO_SHAPE.OVAL,
+            Inches(x),
+            Inches(top),
+            Inches(PROCESS_MARKER_SIZE_IN),
+            Inches(PROCESS_MARKER_SIZE_IN),
+        )
         marker.fill.solid()
         marker.fill.fore_color.rgb = HIGHLIGHT if index == 1 else ACCENT
         marker.line.fill.background()
         _add_textbox(slide, str(index), x + 0.15, top + 0.11, 0.25, 0.2, 12, WHITE, bold=True)
         if index < count:
-            line = slide.shapes.add_shape(1, Inches(x + 0.62), Inches(top + 0.25), Inches(width - 0.75), Inches(0.03))
+            line = slide.shapes.add_shape(MSO_SHAPE.RECTANGLE, Inches(x + 0.62), Inches(top + 0.25), Inches(width - 0.75), Inches(0.03))
             line.fill.solid()
             line.fill.fore_color.rgb = ACCENT
             line.line.fill.background()
@@ -402,20 +596,20 @@ def _add_summary_layout(slide, slide_model: Slide) -> None:
 def _add_metric_cards_layout(slide, slide_model: Slide) -> None:
     metrics = slide_model.visual.metrics[:4]
     items = _visual_items(slide_model, max_items=4, combine_details=True)
-    left = 0.95
-    top = 2.35
-    card_width = 6.1
-    card_height = 1.45
+    left = METRIC_CARD_LEFT_IN
+    top = METRIC_CARD_TOP_IN
+    card_width = METRIC_CARD_WIDTH_IN
+    card_height = METRIC_CARD_HEIGHT_IN
     card_count = len(metrics) if metrics else len(items)
     for index in range(1, card_count + 1):
         row = (index - 1) // 2
         col = (index - 1) % 2
-        x = left + col * 6.55
-        y = top + row * 1.75
-        card = slide.shapes.add_shape(1, Inches(x), Inches(y), Inches(card_width), Inches(card_height))
+        x = left + col * METRIC_CARD_COLUMN_STEP_IN
+        y = top + row * METRIC_CARD_ROW_STEP_IN
+        card = slide.shapes.add_shape(MSO_SHAPE.RECTANGLE, Inches(x), Inches(y), Inches(card_width), Inches(card_height))
         card.fill.solid()
-        card.fill.fore_color.rgb = PANEL if index != 1 else RGBColor(232, 244, 240)
-        card.line.color.rgb = ACCENT if index == 1 else RGBColor(218, 226, 224)
+        card.fill.fore_color.rgb = PANEL if index != 1 else RGBColor(*METRIC_CARD_FEATURED_RGB)
+        card.line.color.rgb = ACCENT if index == 1 else RGBColor(*GRID_LINE_RGB)
         card.line.width = Pt(1.0 if index == 1 else 0.5)
         if metrics:
             metric = metrics[index - 1]
@@ -442,7 +636,7 @@ def _add_node_map_layout(slide, slide_model: Slide) -> None:
         )
 
     center = slide.shapes.add_shape(
-        9,
+        MSO_SHAPE.OVAL,
         Inches(NODE_CENTER_X_IN - NODE_CENTER_WIDTH_IN / 2),
         Inches(NODE_CENTER_Y_IN - NODE_CENTER_HEIGHT_IN / 2),
         Inches(NODE_CENTER_WIDTH_IN),
@@ -465,12 +659,22 @@ def _add_node_map_layout(slide, slide_model: Slide) -> None:
 
     for index, item in enumerate(items):
         x, y = positions[index]
-        node = slide.shapes.add_shape(1, Inches(x), Inches(y), Inches(NODE_WIDTH_IN), Inches(NODE_HEIGHT_IN))
+        node = slide.shapes.add_shape(MSO_SHAPE.RECTANGLE, Inches(x), Inches(y), Inches(NODE_WIDTH_IN), Inches(NODE_HEIGHT_IN))
         node.fill.solid()
         node.fill.fore_color.rgb = PANEL
-        node.line.color.rgb = RGBColor(204, 217, 214)
+        node.line.color.rgb = RGBColor(*CONNECTOR_RGB)
         node.line.width = Pt(0.7)
-        _add_textbox(slide, item, x + 0.18, y + 0.18, NODE_WIDTH_IN - 0.4, 0.38, 13, INK, bold=index == 0)
+        _add_textbox(
+            slide,
+            item,
+            x + NODE_TEXT_LEFT_OFFSET_IN,
+            y + NODE_TEXT_TOP_OFFSET_IN,
+            NODE_WIDTH_IN - NODE_TEXT_WIDTH_OFFSET_IN,
+            NODE_TEXT_HEIGHT_IN,
+            13,
+            INK,
+            bold=index == 0,
+        )
 
     if slide_model.visual.note:
         _add_textbox(slide, slide_model.visual.note, 1.0, 6.75, 12.6, 0.38, 12, MUTED)
@@ -478,13 +682,13 @@ def _add_node_map_layout(slide, slide_model: Slide) -> None:
 
 def _add_funnel_layout(slide, slide_model: Slide) -> None:
     items = _visual_items(slide_model, max_items=5)
-    left = 2.05
-    top = 2.35
+    left = FUNNEL_LEFT_IN
+    top = FUNNEL_TOP_IN
     for index, item in enumerate(items, start=1):
-        width = 10.8 - (index - 1) * 1.35
-        x = left + (10.8 - width) / 2
-        y = top + (index - 1) * 0.76
-        layer = slide.shapes.add_shape(1, Inches(x), Inches(y), Inches(width), Inches(0.58))
+        width = FUNNEL_MAX_WIDTH_IN - (index - 1) * FUNNEL_WIDTH_STEP_IN
+        x = left + (FUNNEL_MAX_WIDTH_IN - width) / 2
+        y = top + (index - 1) * FUNNEL_ROW_STEP_IN
+        layer = slide.shapes.add_shape(MSO_SHAPE.RECTANGLE, Inches(x), Inches(y), Inches(width), Inches(FUNNEL_LAYER_HEIGHT_IN))
         layer.fill.solid()
         layer.fill.fore_color.rgb = HIGHLIGHT if index == 1 else (ACCENT if index % 2 else PANEL)
         layer.line.fill.background()
@@ -494,13 +698,13 @@ def _add_funnel_layout(slide, slide_model: Slide) -> None:
 
 def _add_quadrant_layout(slide, slide_model: Slide) -> None:
     items = _visual_items(slide_model, max_items=4, combine_details=True)
-    x0 = 1.4
-    y0 = 2.35
-    width = 11.9
-    height = 4.35
-    frame = slide.shapes.add_shape(1, Inches(x0), Inches(y0), Inches(width), Inches(height))
+    x0 = QUADRANT_LEFT_IN
+    y0 = QUADRANT_TOP_IN
+    width = QUADRANT_WIDTH_IN
+    height = QUADRANT_HEIGHT_IN
+    frame = slide.shapes.add_shape(MSO_SHAPE.RECTANGLE, Inches(x0), Inches(y0), Inches(width), Inches(height))
     frame.fill.background()
-    frame.line.color.rgb = RGBColor(204, 217, 214)
+    frame.line.color.rgb = RGBColor(*CONNECTOR_RGB)
     frame.line.width = Pt(1)
     _add_connector(slide, x0 + width / 2, y0 + 0.15, x0 + width / 2, y0 + height - 0.15)
     _add_connector(slide, x0 + 0.15, y0 + height / 2, x0 + width - 0.15, y0 + height / 2)
@@ -621,30 +825,48 @@ def _add_side_notes(slide, slide_model: Slide) -> None:
     ]
     if not notes:
         return
-    panel = slide.shapes.add_shape(1, Inches(NOTES_LEFT), Inches(2.35), Inches(NOTES_WIDTH), Inches(4.55))
+    panel = slide.shapes.add_shape(
+        MSO_SHAPE.RECTANGLE,
+        Inches(NOTES_LEFT),
+        Inches(NOTES_TOP_IN),
+        Inches(NOTES_WIDTH),
+        Inches(NOTES_HEIGHT_IN),
+    )
     panel.fill.solid()
     panel.fill.fore_color.rgb = WHITE
-    panel.line.color.rgb = RGBColor(218, 226, 224)
+    panel.line.color.rgb = RGBColor(*GRID_LINE_RGB)
     panel.line.width = Pt(0.5)
-    _add_textbox(slide, "NOTES", NOTES_LEFT + 0.25, 2.62, 1.2, 0.25, 11, ACCENT, bold=True)
+    _add_textbox(slide, "NOTES", NOTES_LEFT + NOTES_INSET_IN, NOTES_TITLE_TOP_IN, 1.2, 0.25, 11, ACCENT, bold=True)
     for index, note in enumerate(notes, start=1):
-        _add_textbox(slide, note, NOTES_LEFT + 0.25, 2.95 + (index - 1) * 1.15, NOTES_WIDTH - 0.5, 0.82, 11, INK, bold=index == 1)
+        _add_textbox(
+            slide,
+            note,
+            NOTES_LEFT + NOTES_INSET_IN,
+            NOTES_ITEM_TOP_IN + (index - 1) * NOTES_ITEM_STEP_IN,
+            NOTES_WIDTH - NOTES_INSET_IN * 2,
+            NOTES_ITEM_HEIGHT_IN,
+            11,
+            INK,
+            bold=index == 1,
+        )
 
 
 def _style_table_cell(cell, text: str, fill: RGBColor, color: RGBColor, bold: bool = False) -> None:
     cell.fill.solid()
     cell.fill.fore_color.rgb = fill
-    cell.margin_left = Inches(0.08)
-    cell.margin_right = Inches(0.08)
-    cell.margin_top = Inches(0.04)
-    cell.margin_bottom = Inches(0.04)
+    cell.margin_left = Inches(TABLE_CELL_HORIZONTAL_MARGIN_IN)
+    cell.margin_right = Inches(TABLE_CELL_HORIZONTAL_MARGIN_IN)
+    cell.margin_top = Inches(TABLE_CELL_VERTICAL_MARGIN_IN)
+    cell.margin_bottom = Inches(TABLE_CELL_VERTICAL_MARGIN_IN)
     frame = cell.text_frame
     frame.clear()
     paragraph = frame.paragraphs[0]
     paragraph.text = text
     for run in paragraph.runs:
         run.font.name = "Microsoft YaHei"
-        run.font.size = Pt(11 if len(text) > 28 else 13)
+        run.font.size = Pt(
+            PPT_FONT_SIZE_TABLE_COMPACT if len(text) > PPT_TABLE_COMPACT_TEXT_THRESHOLD else PPT_FONT_SIZE_TABLE
+        )
         run.font.bold = bold
         run.font.color.rgb = color
 
@@ -657,7 +879,7 @@ def _add_connector(slide, x1: float, y1: float, x2: float, y2: float) -> None:
         Inches(x2),
         Inches(y2),
     )
-    line.line.color.rgb = RGBColor(204, 217, 214)
+    line.line.color.rgb = RGBColor(*CONNECTOR_RGB)
     line.line.width = Pt(1)
 
 
@@ -668,7 +890,12 @@ def _add_speaker_notes(slide, speaker_script: str) -> None:
 
 
 def _add_page_marker(slide, slide_number: int) -> None:
-    box = slide.shapes.add_textbox(Inches(14.55), Inches(8.25), Inches(0.7), Inches(0.25))
+    box = slide.shapes.add_textbox(
+        Inches(PAGE_MARKER_LEFT_IN),
+        Inches(PAGE_MARKER_TOP_IN),
+        Inches(PAGE_MARKER_WIDTH_IN),
+        Inches(PAGE_MARKER_HEIGHT_IN),
+    )
     frame = box.text_frame
     frame.margin_left = 0
     frame.margin_right = 0
@@ -676,7 +903,7 @@ def _add_page_marker(slide, slide_number: int) -> None:
     paragraph.alignment = PP_ALIGN.RIGHT
     run = paragraph.add_run()
     run.text = f"{slide_number:02d}"
-    run.font.size = Pt(10)
+    run.font.size = Pt(PPT_FONT_SIZE_TINY)
     run.font.color.rgb = MUTED
 
 
@@ -695,10 +922,10 @@ def _add_textbox(
     frame = box.text_frame
     frame.word_wrap = True
     frame.auto_size = MSO_AUTO_SIZE.TEXT_TO_FIT_SHAPE
-    frame.margin_left = Inches(0.02)
-    frame.margin_right = Inches(0.02)
-    frame.margin_top = Inches(0.02)
-    frame.margin_bottom = Inches(0.02)
+    frame.margin_left = Inches(TEXTBOX_MARGIN_IN)
+    frame.margin_right = Inches(TEXTBOX_MARGIN_IN)
+    frame.margin_top = Inches(TEXTBOX_MARGIN_IN)
+    frame.margin_bottom = Inches(TEXTBOX_MARGIN_IN)
     paragraph = frame.paragraphs[0]
     paragraph.text = text
     for run in paragraph.runs:
