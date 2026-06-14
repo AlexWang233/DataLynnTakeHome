@@ -98,6 +98,7 @@ This backlog tracks progress toward the take-home MVP.
 | Done | Encode final MP4 | MoviePy writes `outputs/<run_id>/video/final.mp4` through FFmpeg. |
 | Done | Centralize video/render layout constants | Shared slide/video geometry and styling values now live in `layout.py`; renderers no longer rely on raw PowerPoint shape IDs. |
 | Done | Keep mock video smoke tests bounded | Mock TTS duration estimates are capped so local MP4 tests complete without multi-minute encodes from long scripts. |
+| Done | Optimize MP4 composition | FFmpeg now assembles slide/audio segments, draws timed highlights, concatenates clips, and burns ASS subtitles without MoviePy clip overhead. |
 
 ## Milestone 6: Demo Readiness
 

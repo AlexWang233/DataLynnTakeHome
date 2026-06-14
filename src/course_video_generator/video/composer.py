@@ -12,6 +12,12 @@ from PIL import Image, ImageDraw
 
 from ..layout import (
     AUDIO_FPS,
+    FFMPEG_CONCAT_LIST_NAME,
+    FFMPEG_FAST_PRESET,
+    FFMPEG_FINAL_PRESET,
+    FFMPEG_INTERMEDIATE_NAME,
+    FFMPEG_SEGMENT_DIR_NAME,
+    FFMPEG_SUBTITLE_ASS_NAME,
     FPS,
     HIGHLIGHT_FILL_ALPHA,
     HIGHLIGHT_OUTLINE_ALPHA,
@@ -22,6 +28,8 @@ from ..layout import (
     MIN_TIMED_CUE_SECONDS,
     SUBTITLE_BG_OPACITY,
     SUBTITLE_BG_RGB,
+    SUBTITLE_ASS_FONT,
+    SUBTITLE_ASS_MARGIN_V,
     SUBTITLE_BOX_BOTTOM_MARGIN_PX,
     SUBTITLE_BOX_HEIGHT_PX,
     SUBTITLE_BOX_WIDTH_PX,
@@ -74,6 +82,254 @@ def compose_final_video(
     if subtitle_path and burn_subtitles and not subtitle_path.exists():
         raise RuntimeError(f"Subtitle file does not exist: {subtitle_path}")
 
+    return _compose_with_ffmpeg(
+        course_plan=course_plan,
+        slide_images=slide_images,
+        audio_assets=audio_assets,
+        output_dir=output_dir,
+        final_path=final_path,
+        subtitle_path=subtitle_path if burn_subtitles else None,
+    )
+
+
+def _compose_with_ffmpeg(
+    course_plan: CoursePlan,
+    slide_images: list[Path],
+    audio_assets: list[AudioAsset],
+    output_dir: Path,
+    final_path: Path,
+    subtitle_path: Path | None,
+) -> Path:
+    ffmpeg = _require_tool("ffmpeg")
+    segment_dir = output_dir / FFMPEG_SEGMENT_DIR_NAME
+    if segment_dir.exists():
+        shutil.rmtree(segment_dir)
+    segment_dir.mkdir(parents=True, exist_ok=True)
+
+    has_title_image = len(slide_images) == len(course_plan.slides) + 1
+    content_images = slide_images[1:] if has_title_image else slide_images
+    segment_paths = []
+    if has_title_image:
+        title_segment = segment_dir / "segment-000.mp4"
+        _run_ffmpeg(
+            _segment_command(
+                ffmpeg=ffmpeg,
+                image_path=slide_images[0],
+                output_path=title_segment,
+                duration=TITLE_SLIDE_SECONDS,
+                audio_asset=None,
+                draw_filters=[],
+            )
+        )
+        segment_paths.append(title_segment)
+
+    for index, (slide, image_path, audio_asset) in enumerate(zip(course_plan.slides, content_images, audio_assets), start=1):
+        duration = max(MIN_MEDIA_DURATION_SECONDS, audio_asset.duration_seconds)
+        segment_path = segment_dir / f"segment-{index:03d}.mp4"
+        _run_ffmpeg(
+            _segment_command(
+                ffmpeg=ffmpeg,
+                image_path=image_path,
+                output_path=segment_path,
+                duration=duration,
+                audio_asset=audio_asset,
+                draw_filters=_highlight_draw_filters(slide, duration),
+            )
+        )
+        segment_paths.append(segment_path)
+
+    concat_list = segment_dir / FFMPEG_CONCAT_LIST_NAME
+    concat_list.write_text(
+        "".join(f"file '{_concat_path(path)}'\n" for path in segment_paths),
+        encoding="utf-8",
+    )
+    combined_path = segment_dir / FFMPEG_INTERMEDIATE_NAME
+    _run_ffmpeg(
+        [
+            ffmpeg,
+            "-y",
+            "-f",
+            "concat",
+            "-safe",
+            "0",
+            "-i",
+            str(concat_list),
+            "-c",
+            "copy",
+            str(combined_path),
+        ]
+    )
+
+    if subtitle_path:
+        ass_path = segment_dir / FFMPEG_SUBTITLE_ASS_NAME
+        _write_ass_subtitles(_read_srt_entries(subtitle_path), ass_path)
+        subtitle_filter = ",".join([_subtitle_band_filter(), f"ass='{_filter_path(ass_path)}'"])
+        _run_ffmpeg(
+            [
+                ffmpeg,
+                "-y",
+                "-i",
+                str(combined_path),
+                "-vf",
+                subtitle_filter,
+                "-c:v",
+                "libx264",
+                "-preset",
+                FFMPEG_FINAL_PRESET,
+                "-pix_fmt",
+                "yuv420p",
+                "-c:a",
+                "copy",
+                str(final_path),
+            ]
+        )
+    else:
+        shutil.copyfile(combined_path, final_path)
+    return final_path
+
+
+def _segment_command(
+    ffmpeg: str,
+    image_path: Path,
+    output_path: Path,
+    duration: float,
+    audio_asset: AudioAsset | None,
+    draw_filters: list[str],
+) -> list[str]:
+    video_filter = ",".join(["scale=1280:720", *draw_filters, "format=yuv420p"])
+    command = [
+        ffmpeg,
+        "-y",
+        "-loop",
+        "1",
+        "-t",
+        _ffmpeg_time(duration),
+        "-i",
+        str(image_path),
+    ]
+    if audio_asset is None or audio_asset.path.suffix.lower() == ".json":
+        command.extend(["-f", "lavfi", "-t", _ffmpeg_time(duration), "-i", f"anullsrc=r={AUDIO_FPS}:cl=stereo"])
+    else:
+        command.extend(["-i", str(audio_asset.path)])
+    command.extend(
+        [
+            "-vf",
+            video_filter,
+            "-map",
+            "0:v:0",
+            "-map",
+            "1:a:0",
+            "-r",
+            str(FPS),
+            "-c:v",
+            "libx264",
+            "-preset",
+            FFMPEG_FAST_PRESET,
+            "-pix_fmt",
+            "yuv420p",
+            "-c:a",
+            "aac",
+            "-ar",
+            str(AUDIO_FPS),
+            "-t",
+            _ffmpeg_time(duration),
+            "-shortest",
+            str(output_path),
+        ]
+    )
+    return command
+
+
+def _highlight_draw_filters(slide: Slide, duration: float) -> list[str]:
+    filters = []
+    fill_alpha = round(HIGHLIGHT_FILL_ALPHA / 255, 3)
+    outline_alpha = round(HIGHLIGHT_OUTLINE_ALPHA / 255, 3)
+    for index, start_ratio, end_ratio in effective_highlight_cues(slide):
+        x, y, width, height = highlight_box_for_slide(slide, index)
+        start = max(0.0, min(duration, start_ratio * duration))
+        end = max(start + MIN_TIMED_CUE_SECONDS, min(duration, end_ratio * duration))
+        window = f"between(t\\,{_ffmpeg_time(start)}\\,{_ffmpeg_time(end)})"
+        filters.append(
+            f"drawbox=x={x}:y={y}:w={width}:h={height}:color=0xF97316@{fill_alpha}:t=fill:enable='{window}'"
+        )
+        inset = HIGHLIGHT_OUTLINE_INSET_PX
+        filters.append(
+            "drawbox="
+            f"x={x + inset}:y={y + inset}:w={max(1, width - inset * 2)}:h={max(1, height - inset * 2)}:"
+            f"color=0xF97316@{outline_alpha}:t={HIGHLIGHT_OUTLINE_WIDTH_PX}:enable='{window}'"
+        )
+    return filters
+
+
+def _write_ass_subtitles(entries: list[tuple[float, float, str]], path: Path) -> None:
+    lines = [
+        "[Script Info]",
+        "ScriptType: v4.00+",
+        f"PlayResX: {VIDEO_WIDTH_PX}",
+        f"PlayResY: {VIDEO_HEIGHT_PX}",
+        "",
+        "[V4+ Styles]",
+        "Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, "
+        "Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, "
+        "Shadow, Alignment, MarginL, MarginR, MarginV, Encoding",
+        "Style: Default,"
+        f"{SUBTITLE_ASS_FONT},{SUBTITLE_FONT_SIZE},&H00FFFFFF,&H00FFFFFF,&H00000000,&H00000000,"
+        f"0,0,0,0,100,100,0,0,1,0,0,2,80,80,{SUBTITLE_ASS_MARGIN_V},1",
+        "",
+        "[Events]",
+        "Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text",
+    ]
+    for start, end, text in entries:
+        lines.append(f"Dialogue: 0,{_ass_time(start)},{_ass_time(end)},Default,,0,0,0,,{_ass_text(text)}")
+    path.write_text("\n".join(lines), encoding="utf-8")
+
+
+def _run_ffmpeg(command: list[str]) -> None:
+    subprocess.run(command, check=True, capture_output=True, text=True)
+
+
+def _subtitle_band_filter() -> str:
+    x = (VIDEO_WIDTH_PX - SUBTITLE_BOX_WIDTH_PX) // 2
+    y = VIDEO_HEIGHT_PX - SUBTITLE_BOX_HEIGHT_PX - SUBTITLE_BOX_BOTTOM_MARGIN_PX
+    alpha = round(SUBTITLE_BG_OPACITY, 3)
+    color = f"0x{SUBTITLE_BG_RGB[0]:02X}{SUBTITLE_BG_RGB[1]:02X}{SUBTITLE_BG_RGB[2]:02X}@{alpha}"
+    return f"drawbox=x={x}:y={y}:w={SUBTITLE_BOX_WIDTH_PX}:h={SUBTITLE_BOX_HEIGHT_PX}:color={color}:t=fill"
+
+
+def _ffmpeg_time(seconds: float) -> str:
+    return f"{seconds:.3f}"
+
+
+def _ass_time(seconds: float) -> str:
+    centiseconds = int(round(seconds * 100))
+    hours, remainder = divmod(centiseconds, 360000)
+    minutes, remainder = divmod(remainder, 6000)
+    secs, centis = divmod(remainder, 100)
+    return f"{hours}:{minutes:02d}:{secs:02d}.{centis:02d}"
+
+
+def _ass_text(text: str) -> str:
+    return text.replace("\\", r"\\").replace("{", r"\{").replace("}", r"\}").replace("\n", r"\N")
+
+
+def _concat_path(path: Path) -> str:
+    return str(path.resolve()).replace("\\", "/").replace("'", "'\\''")
+
+
+def _filter_path(path: Path) -> str:
+    return str(path.resolve()).replace("\\", "/").replace(":", r"\:").replace("'", r"\'")
+
+
+def _compose_with_moviepy(
+    course_plan: CoursePlan,
+    slide_images: list[Path],
+    audio_assets: list[AudioAsset],
+    output_dir: Path,
+    final_path: Path,
+    subtitle_path: Path | None,
+    burn_subtitles: bool,
+) -> Path:
+    has_title_image = len(slide_images) == len(course_plan.slides) + 1
     subtitle_entries = _read_srt_entries(subtitle_path) if subtitle_path and burn_subtitles else []
     clips = []
     offset = 0.0

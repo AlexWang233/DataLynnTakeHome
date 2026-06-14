@@ -72,6 +72,12 @@ BULLET_DETAIL_TOP_OFFSET_IN = 0.52
 BULLET_DETAIL_WIDTH_IN = 11.5
 BULLET_DETAIL_HEIGHT_IN = 0.36
 BULLET_MAX_ITEMS = 4
+BULLET_HIGHLIGHT_LEFT_IN = 0.85
+BULLET_HIGHLIGHT_WIDTH_PX = 1040
+BULLET_HIGHLIGHT_HEIGHT_IN = 0.8
+BULLET_HIGHLIGHT_FIRST_CENTER_IN = 2.85
+BULLET_HIGHLIGHT_ROW_STEP_IN = 1.1875
+BULLET_HIGHLIGHT_DETAIL_ROW_STEP_IN = 1.25
 
 COMPARISON_TOP_IN = 2.35
 COMPARISON_ROW_HEIGHT_IN = 0.95
@@ -179,6 +185,12 @@ MIN_MEDIA_DURATION_SECONDS = 0.5
 MIN_TIMED_CUE_SECONDS = 0.1
 VIDEO_THREADS = 4
 FFPROBE_DURATION_PRECISION = 3
+FFMPEG_SEGMENT_DIR_NAME = "_segments"
+FFMPEG_CONCAT_LIST_NAME = "segments.txt"
+FFMPEG_SUBTITLE_ASS_NAME = "subtitles.ass"
+FFMPEG_INTERMEDIATE_NAME = "combined-no-subs.mp4"
+FFMPEG_FAST_PRESET = "veryfast"
+FFMPEG_FINAL_PRESET = "veryfast"
 
 SUBTITLE_BOX_WIDTH_PX = 1120
 SUBTITLE_BOX_HEIGHT_PX = 82
@@ -188,6 +200,8 @@ SUBTITLE_BOX_BOTTOM_MARGIN_PX = 30
 SUBTITLE_TEXT_BOTTOM_MARGIN_PX = 36
 SUBTITLE_FONT_SIZE = 24
 SUBTITLE_BG_OPACITY = 0.78
+SUBTITLE_ASS_FONT = "Microsoft YaHei"
+SUBTITLE_ASS_MARGIN_V = 58
 HIGHLIGHT_FILL_ALPHA = 48
 HIGHLIGHT_OUTLINE_ALPHA = 220
 HIGHLIGHT_OUTLINE_WIDTH_PX = 5
@@ -304,9 +318,10 @@ def highlight_box_for_slide(slide: "Slide", index: int) -> tuple[int, int, int, 
             x, y = positions[index - 1]
             return inch_to_px(x) - 8, inch_to_px(y) - 8, inch_to_px(NODE_WIDTH_IN) + 16, inch_to_px(NODE_HEIGHT_IN) + 16
 
-    step = BULLET_DETAIL_STEP_IN if slide.detail_points else BULLET_STEP_IN
-    y = inch_to_px(BULLET_TOP_IN + (index - 1) * step) - 4
-    return inch_to_px(0.85), y, 1040, inch_to_px(0.8)
+    step = BULLET_HIGHLIGHT_DETAIL_ROW_STEP_IN if slide.detail_points else BULLET_HIGHLIGHT_ROW_STEP_IN
+    height = inch_to_px(BULLET_HIGHLIGHT_HEIGHT_IN)
+    center_y = inch_to_px(BULLET_HIGHLIGHT_FIRST_CENTER_IN + (index - 1) * step)
+    return inch_to_px(BULLET_HIGHLIGHT_LEFT_IN), center_y - height // 2, BULLET_HIGHLIGHT_WIDTH_PX, height
 
 
 def _target_index(target: str) -> int | None:

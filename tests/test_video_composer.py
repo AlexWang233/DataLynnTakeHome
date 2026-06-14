@@ -5,7 +5,13 @@ import unittest
 from unittest.mock import patch
 
 from course_video_generator.models import AudioAsset, Slide, VisualSpec
-from course_video_generator.layout import TITLE_SLIDE_SECONDS, highlight_box_for_slide
+from course_video_generator.layout import (
+    BULLET_HIGHLIGHT_FIRST_CENTER_IN,
+    BULLET_HIGHLIGHT_ROW_STEP_IN,
+    PX_PER_INCH,
+    TITLE_SLIDE_SECONDS,
+    highlight_box_for_slide,
+)
 from course_video_generator.video.composer import (
     _build_title_clip,
     _highlight_clip,
@@ -35,6 +41,21 @@ class VideoComposerTests(unittest.TestCase):
         self.assertGreater(y, 220)
         self.assertGreater(width, 200)
         self.assertGreaterEqual(height, 90)
+
+    def test_bullet_highlight_rows_stay_centered_for_later_bullets(self):
+        slide = Slide(
+            slide_number=1,
+            title="Bullets",
+            layout="title_and_bullets",
+            bullet_points=["One", "Two", "Three"],
+            speaker_script="This speaker script has enough detail for narration.",
+        )
+
+        _x, y, _width, height = highlight_box_for_slide(slide, 3)
+
+        center_y = y + height / 2
+        expected_center = (BULLET_HIGHLIGHT_FIRST_CENTER_IN + BULLET_HIGHLIGHT_ROW_STEP_IN * 2) * PX_PER_INCH
+        self.assertAlmostEqual(center_y, expected_center, delta=1)
 
     def test_highlight_clip_uses_expected_timing(self):
         clip = _highlight_clip((10, 20, 120, 60), 1.5, 3.0)
