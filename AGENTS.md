@@ -64,8 +64,8 @@ The current first slice is intentionally dependency-light:
 - Keep prompts and renderers general-purpose for arbitrary course scripts; do not overfit behavior to the sample PDF in `examples/`.
 - Prefer explicit structured visual metadata from the course plan over topic-specific renderer heuristics. `visual.type` should drive PPTX shapes when present; `layout` is a broader compatibility hint.
 - Preserve richer visual payloads when improving planning or rendering: table rows/columns, metric card fields, quadrant axes, and slide composition should be used before falling back to flat `items`.
-- The slide renderer writes an editable PPTX deck; full video runs also create slide PNGs for composition.
-- The video module writes SRT subtitles and composes `video/final.mp4` with FFmpeg, using timed orange highlight overlays from slide cues.
+- The slide renderer writes an editable PPTX deck; full video runs also create a title PNG and content slide PNGs for composition.
+- The video module validates audio, writes duration sidecars and SRT subtitles, then composes `video/final.mp4` with MoviePy/FFmpeg using burned-in subtitles and timed orange highlight overlays from slide cues.
 
 ## Development Workflow
 
@@ -102,6 +102,6 @@ python -m unittest discover -s tests
 ## Open Questions
 
 - Which TTS provider will be used for the submitted demo?
-- What is the best reliable PPTX-to-PNG export path for MP4 composition?
-- Will the final submission include subtitles by default?
+- Should the PPTX-to-PNG export path require PowerPoint for final demos, or is the Pillow fallback acceptable?
+- Should a future revision add word-level subtitle alignment after the MVP?
 - Is a frontend required, or is CLI sufficient for the take-home MVP?

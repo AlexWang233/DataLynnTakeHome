@@ -1,0 +1,115 @@
+from pathlib import Path
+import json
+import tempfile
+import unittest
+from unittest.mock import patch
+
+from course_video_generator.models import AudioAsset, Slide, VisualSpec
+from course_video_generator.layout import TITLE_SLIDE_SECONDS, highlight_box_for_slide
+from course_video_generator.video.composer import (
+    _build_title_clip,
+    _highlight_clip,
+    _read_srt_entries,
+    _subtitle_font_path,
+    _subtitle_clip,
+    _subtitle_overlaps,
+    _validate_slide_image,
+    refresh_audio_durations,
+)
+
+
+class VideoComposerTests(unittest.TestCase):
+    def test_highlight_box_uses_process_geometry(self):
+        slide = Slide(
+            slide_number=1,
+            title="Process",
+            layout="process_steps",
+            bullet_points=["One", "Two", "Three", "Four"],
+            speaker_script="This speaker script has enough detail for narration.",
+            visual=VisualSpec(type="process_flow", items=["One", "Two", "Three", "Four"]),
+        )
+
+        x, y, width, height = highlight_box_for_slide(slide, 2)
+
+        self.assertGreater(x, 250)
+        self.assertGreater(y, 220)
+        self.assertGreater(width, 200)
+        self.assertGreaterEqual(height, 90)
+
+    def test_highlight_clip_uses_expected_timing(self):
+        clip = _highlight_clip((10, 20, 120, 60), 1.5, 3.0)
+
+        self.assertEqual(clip.start, 1.5)
+        self.assertEqual(clip.duration, 1.5)
+        self.assertEqual(clip.pos(0), (10, 20))
+
+    def test_title_clip_uses_fixed_silent_intro_duration(self):
+        with tempfile.TemporaryDirectory() as temp_dir:
+            image_path = Path(temp_dir) / "title.png"
+            from PIL import Image
+
+            Image.new("RGB", (32, 18), (255, 255, 255)).save(image_path)
+
+            clip = _build_title_clip(image_path, fallback_text="Demo Course")
+
+        self.assertEqual(clip.duration, TITLE_SLIDE_SECONDS)
+        self.assertIsNotNone(clip.audio)
+
+    def test_subtitle_font_path_resolves_to_string(self):
+        self.assertIsInstance(_subtitle_font_path(), str)
+        self.assertTrue(_subtitle_font_path())
+
+    def test_subtitle_clip_start_is_not_double_applied_to_children(self):
+        clip = _subtitle_clip("大家好", 2.0, 4.0)
+
+        self.assertEqual(clip.start, 2.0)
+        self.assertEqual(clip.duration, 2.0)
+        self.assertTrue(all(child.start == 0 for child in clip.clips))
+
+    def test_read_srt_entries_and_slide_overlaps(self):
+        with tempfile.TemporaryDirectory() as temp_dir:
+            subtitle_path = Path(temp_dir) / "final.srt"
+            subtitle_path.write_text(
+                "1\n00:00:00,000 --> 00:00:02,500\n第一段字幕\n\n"
+                "2\n00:00:02,500 --> 00:00:06,000\n第二段字幕\n",
+                encoding="utf-8",
+            )
+
+            entries = _read_srt_entries(subtitle_path)
+            overlaps = _subtitle_overlaps(entries, slide_offset=2.0, slide_duration=3.0)
+
+        self.assertEqual(entries[0], (0.0, 2.5, "第一段字幕"))
+        self.assertEqual(overlaps, [(0.0, 0.5, "第一段字幕"), (0.5, 3.0, "第二段字幕")])
+
+    def test_validate_slide_image_rejects_empty_file(self):
+        with tempfile.TemporaryDirectory() as temp_dir:
+            image_path = Path(temp_dir) / "slide.png"
+            image_path.write_bytes(b"")
+
+            with self.assertRaisesRegex(RuntimeError, "empty"):
+                _validate_slide_image(image_path)
+
+    def test_refresh_audio_durations_writes_probe_metadata(self):
+        with tempfile.TemporaryDirectory() as temp_dir:
+            audio_path = Path(temp_dir) / "slide-001.mp3"
+            audio_path.write_bytes(b"not empty")
+            asset = AudioAsset(
+                slide_number=1,
+                path=audio_path,
+                duration_seconds=4.0,
+                provider="minimax",
+                voice="voice",
+            )
+
+            with patch("course_video_generator.video.composer.probe_media_duration", return_value=6.5):
+                refreshed = refresh_audio_durations([asset])
+
+            self.assertEqual(refreshed[0].duration_seconds, 6.5)
+            metadata = json.loads((Path(str(audio_path) + ".duration.json")).read_text(encoding="utf-8"))
+            self.assertEqual(metadata["estimated_duration_seconds"], 4.0)
+            self.assertEqual(metadata["probed_duration_seconds"], 6.5)
+            self.assertEqual(metadata["final_duration_seconds"], 6.5)
+
+
+if __name__ == "__main__":
+    unittest.main()

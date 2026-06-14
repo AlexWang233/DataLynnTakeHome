@@ -102,7 +102,7 @@ def _learning_objectives(output_language: str) -> list[str]:
 
 def _default_highlights(bullets: list[str]) -> list[HighlightCue]:
     cues = []
-    cue_count = min(3, len(bullets))
+    cue_count = len(bullets)
     for index in range(cue_count):
         start = index / cue_count
         end = (index + 1) / cue_count

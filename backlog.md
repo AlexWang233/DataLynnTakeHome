@@ -80,6 +80,8 @@ This backlog tracks progress toward the take-home MVP.
 | Done | Add mock TTS | Generates placeholder audio manifests for local pipeline tests. |
 | Done | Add real TTS provider | MiniMax TTS provider writes per-slide audio files. |
 | Done | Track audio duration | Mock duration estimation is recorded per slide. |
+| Done | Validate audio artifacts | Video composition checks audio files/manifests before building segments. |
+| Done | Probe audio durations | Writes `.duration.json` sidecars with estimated, probed, and final timing. |
 | Done | Generate SRT subtitles | Uses slide-level timing approximation for MVP. |
 | Done | Add slide-only test path | `--skip-tts` generates source, course plan, and PPTX without audio/subtitles. |
 | Done | Add stage flags | `--stage plan`, `--stage slides`, and `--stage all` support cheaper iteration. |
@@ -88,24 +90,25 @@ This backlog tracks progress toward the take-home MVP.
 
 | Status | Task | Notes |
 | --- | --- | --- |
+| Done | Include title slide in video | `slide_images/title-slide.png` is inserted as a short silent intro. |
 | Done | Check FFmpeg availability | Full stage preflights FFmpeg before calling paid TTS. |
-| Done | Create per-slide video segments | Duration based on probed audio when available, otherwise TTS estimate. |
-| Done | Add highlight overlays | Uses timed orange boxes from highlight cue ratios. |
-| Done | Add subtitles | Writes SRT file beside the final video. |
-| Done | Concatenate final MP4 | Saves under `outputs/<run_id>/video/final.mp4`. |
+| Done | Create per-slide video clips | MoviePy composes still slides, audio, subtitles, and overlays. |
+| Done | Add highlight overlays | Uses timed orange boxes from highlight cue ratios and visual-type-aware regions. |
+| Done | Add subtitles | Writes SRT file and burns subtitles into the final MP4 by default. |
+| Done | Encode final MP4 | MoviePy writes `outputs/<run_id>/video/final.mp4` through FFmpeg. |
 
 ## Milestone 6: Demo Readiness
 
 | Status | Task | Notes |
 | --- | --- | --- |
 | Done | Add sample course script | Added a small Chinese sample until the provided attachment is available. |
-| Todo | Generate sample artifacts | PPT-style slides, audio, subtitles if included, and MP4. |
+| Done | Generate sample artifacts | Mock MoviePy run generated PPTX, audio manifests, subtitles, and MP4. |
 | Doing | Complete README | Current README covers skeleton; update again when real MP4 path exists. |
-| Todo | Run smoke test | Verify a clean run from sample input to MP4. |
+| Done | Run smoke test | Verified a clean mock run from sample input to MP4. |
 | Done | Run mock smoke test | Verified sample input creates plan, PPTX, mock audio manifests, subtitles, and run report. |
 | Done | Run PDF mock smoke test | Verified provided PDF input creates plan, PPTX, mock audio manifests, subtitles, and run report. |
 | Todo | Package submission | Include repo/package, sample input, generated slides, final video. |
 
 ## Current Next Step
 
-Install FFmpeg, then run a full OpenAI + MiniMax `--stage all` pass to generate and review the final MP4.
+Run a full OpenAI + MiniMax `--stage all` pass to generate and review the final MP4.

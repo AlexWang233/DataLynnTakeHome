@@ -7,6 +7,7 @@ from pathlib import Path
 
 from .config import Settings
 from .ingest.reader import read_course_script
+from .layout import TITLE_SLIDE_SECONDS
 from .models import RunReport
 from .planning.mock import MockCoursePlanner
 from .planning.openai import OpenAiCoursePlanner
@@ -108,11 +109,18 @@ def generate_course_video_assets(options: GenerateOptions) -> RunReport:
         audio_paths = [asset.path for asset in audio_assets]
 
         subtitle_path = subtitles_dir / "final.srt"
-        write_srt(course_plan.slides, audio_assets, subtitle_path)
+        write_srt(
+            course_plan.slides,
+            audio_assets,
+            subtitle_path,
+            start_offset_seconds=TITLE_SLIDE_SECONDS,
+            intro_text=course_plan.course_title,
+            intro_duration_seconds=TITLE_SLIDE_SECONDS,
+        )
         if presentation_path is None:
             raise RuntimeError("PPTX rendering is required before final MP4 composition")
         slide_image_paths = export_slide_images(presentation_path, course_plan, slide_images_dir)
-        video_path = compose_final_video(course_plan, slide_image_paths, audio_assets, video_dir)
+        video_path = compose_final_video(course_plan, slide_image_paths, audio_assets, video_dir, subtitle_path=subtitle_path)
 
     report = RunReport(
         output_dir=output_dir,

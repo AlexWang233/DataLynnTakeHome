@@ -8,22 +8,48 @@ from pptx.enum.shapes import MSO_CONNECTOR
 from pptx.enum.text import PP_ALIGN, MSO_AUTO_SIZE
 from pptx.util import Inches, Pt
 
+from ..layout import (
+    ACCENT_RGB,
+    BG_RGB,
+    CONTENT_FULL_WIDTH_IN,
+    CONTENT_LEFT_IN,
+    CONTENT_WITH_NOTES_WIDTH_IN,
+    HIGHLIGHT_RGB,
+    INK_RGB,
+    MUTED_RGB,
+    NODE_CENTER_HEIGHT_IN,
+    NODE_CENTER_WIDTH_IN,
+    NODE_CENTER_X_IN,
+    NODE_CENTER_Y_IN,
+    NODE_HEIGHT_IN,
+    NODE_WIDTH_IN,
+    NOTES_LEFT_IN,
+    NOTES_WIDTH_IN,
+    PANEL_RGB,
+    SLIDE_HEIGHT_IN,
+    SLIDE_WIDTH_IN,
+    WHITE_RGB,
+    content_width_in,
+    has_side_notes,
+    node_positions_in,
+)
 from ..models import CoursePlan, Slide
 
 
-SLIDE_WIDTH = Inches(16)
-SLIDE_HEIGHT = Inches(9)
-BG = RGBColor(251, 250, 247)
-PANEL = RGBColor(239, 246, 244)
-INK = RGBColor(31, 41, 51)
-MUTED = RGBColor(92, 102, 112)
-ACCENT = RGBColor(31, 122, 104)
-HIGHLIGHT = RGBColor(249, 115, 22)
-CONTENT_LEFT = 0.95
-CONTENT_FULL_WIDTH = 12.8
-CONTENT_WITH_NOTES_WIDTH = 10.15
-NOTES_LEFT = 11.65
-NOTES_WIDTH = 2.95
+SLIDE_WIDTH = Inches(SLIDE_WIDTH_IN)
+SLIDE_HEIGHT = Inches(SLIDE_HEIGHT_IN)
+BG = RGBColor(*BG_RGB)
+PANEL = RGBColor(*PANEL_RGB)
+INK = RGBColor(*INK_RGB)
+MUTED = RGBColor(*MUTED_RGB)
+ACCENT = RGBColor(*ACCENT_RGB)
+HIGHLIGHT = RGBColor(*HIGHLIGHT_RGB)
+WHITE = RGBColor(*WHITE_RGB)
+CONTENT_LEFT = CONTENT_LEFT_IN
+CONTENT_FULL_WIDTH = CONTENT_FULL_WIDTH_IN
+CONTENT_WITH_NOTES_WIDTH = CONTENT_WITH_NOTES_WIDTH_IN
+NOTES_LEFT = NOTES_LEFT_IN
+NOTES_WIDTH = NOTES_WIDTH_IN
 
 
 class PptxSlideRenderer:
@@ -147,7 +173,7 @@ def _add_content_slide(presentation: Presentation, course_title: str, slide_mode
         _add_takeaway_layout(slide, slide_model)
     else:
         _add_bullets(slide, slide_model)
-    if slide_model.visual.type != "none" and slide_model.composition.supporting_text_role == "side_notes":
+    if has_side_notes(slide_model):
         _add_side_notes(slide, slide_model)
     _add_speaker_notes(slide, slide_model.speaker_script)
     _add_page_marker(slide, slide_model.slide_number)
@@ -169,7 +195,7 @@ def _add_accent_bar(slide) -> None:
 
 def _add_bullets(slide, slide_model: Slide) -> None:
     top = 2.45
-    text_width = CONTENT_WITH_NOTES_WIDTH - 0.55 if _has_side_notes(slide_model) else 12.3
+    text_width = CONTENT_WITH_NOTES_WIDTH - 0.55 if has_side_notes(slide_model) else 12.3
     for index, bullet in enumerate(slide_model.bullet_points[:4], start=1):
         detail = _detail_for(slide_model, index)
         y = top + (index - 1) * (1.12 if slide_model.detail_points else 1.0)
@@ -199,19 +225,9 @@ def _add_bullets(slide, slide_model: Slide) -> None:
                 color=MUTED,
             )
 
-    if slide_model.highlight_cues:
-        cue = slide_model.highlight_cues[0]
-        target_index = _target_index(cue.target)
-        if target_index is not None:
-            y = top + (target_index - 1) * 1.0 - 0.08
-            highlight = slide.shapes.add_shape(1, Inches(1.2), Inches(y), Inches(12.8), Inches(0.82))
-            highlight.fill.background()
-            highlight.line.color.rgb = HIGHLIGHT
-            highlight.line.width = Pt(2.5)
-
 
 def _add_takeaway_layout(slide, slide_model: Slide) -> None:
-    support_width = 4.85 if _has_side_notes(slide_model) else 7.2
+    support_width = 4.85 if has_side_notes(slide_model) else 7.2
     panel = slide.shapes.add_shape(1, Inches(0.9), Inches(2.25), Inches(4.35), Inches(4.8))
     panel.fill.solid()
     panel.fill.fore_color.rgb = PANEL
@@ -311,7 +327,7 @@ def _add_table_layout(slide, slide_model: Slide) -> None:
     top = Inches(2.3)
     width = Inches(content_width)
     row_count = len(rows) + 1
-    available_height = 3.75 if _has_side_notes(slide_model) else 4.45
+    available_height = 3.75 if has_side_notes(slide_model) else 4.45
     row_height = min(1.22, max(0.72, available_height / row_count))
     height = Inches(row_height * row_count)
     table_shape = slide.shapes.add_table(len(rows) + 1, len(columns), left, top, width, height)
@@ -320,7 +336,7 @@ def _add_table_layout(slide, slide_model: Slide) -> None:
         table_row.height = Inches(row_height)
     for column_index, column in enumerate(columns):
         cell = table.cell(0, column_index)
-        _style_table_cell(cell, column, fill=ACCENT, color=RGBColor(255, 255, 255), bold=True)
+        _style_table_cell(cell, column, fill=ACCENT, color=WHITE, bold=True)
     for row_index, row in enumerate(rows, start=1):
         for column_index, column in enumerate(columns):
             text = row[column_index] if column_index < len(row) else ""
@@ -340,7 +356,7 @@ def _add_ranking_layout(slide, slide_model: Slide) -> None:
         marker.fill.solid()
         marker.fill.fore_color.rgb = HIGHLIGHT if index == 1 else ACCENT
         marker.line.fill.background()
-        _add_textbox(slide, str(index), left + 0.13, y + 0.11, 0.25, 0.2, 12, RGBColor(255, 255, 255), bold=True)
+        _add_textbox(slide, str(index), left + 0.13, y + 0.11, 0.25, 0.2, 12, WHITE, bold=True)
         _add_textbox(
             slide,
             bullet,
@@ -367,7 +383,7 @@ def _add_process_layout(slide, slide_model: Slide) -> None:
         marker.fill.solid()
         marker.fill.fore_color.rgb = HIGHLIGHT if index == 1 else ACCENT
         marker.line.fill.background()
-        _add_textbox(slide, str(index), x + 0.15, top + 0.11, 0.25, 0.2, 12, RGBColor(255, 255, 255), bold=True)
+        _add_textbox(slide, str(index), x + 0.15, top + 0.11, 0.25, 0.2, 12, WHITE, bold=True)
         if index < count:
             line = slide.shapes.add_shape(1, Inches(x + 0.62), Inches(top + 0.25), Inches(width - 0.75), Inches(0.03))
             line.fill.solid()
@@ -413,33 +429,48 @@ def _add_metric_cards_layout(slide, slide_model: Slide) -> None:
 
 
 def _add_node_map_layout(slide, slide_model: Slide) -> None:
-    items = _visual_items(slide_model, max_items=6)
+    items = _visual_items(slide_model, max_items=8)
     center_label = _visual_title(slide_model, slide_model.title)
-    positions = [
-        (1.0, 2.45),
-        (4.0, 5.35),
-        (7.05, 5.55),
-        (10.1, 5.35),
-        (12.3, 2.45),
-        (4.25, 2.0),
-    ]
-    for x, y in positions[: len(items[:6])]:
-        _add_connector(slide, x + 1.22, y + 0.43, 7.3, 3.75)
+    positions = node_positions_in(len(items))
+    for x, y in positions:
+        _add_connector(
+            slide,
+            x + NODE_WIDTH_IN / 2,
+            y + NODE_HEIGHT_IN / 2,
+            NODE_CENTER_X_IN,
+            NODE_CENTER_Y_IN,
+        )
 
-    center = slide.shapes.add_shape(9, Inches(6.25), Inches(3.25), Inches(2.1), Inches(1.0))
+    center = slide.shapes.add_shape(
+        9,
+        Inches(NODE_CENTER_X_IN - NODE_CENTER_WIDTH_IN / 2),
+        Inches(NODE_CENTER_Y_IN - NODE_CENTER_HEIGHT_IN / 2),
+        Inches(NODE_CENTER_WIDTH_IN),
+        Inches(NODE_CENTER_HEIGHT_IN),
+    )
     center.fill.solid()
     center.fill.fore_color.rgb = ACCENT
     center.line.fill.background()
-    _add_textbox(slide, _shorten(center_label, 28), 6.52, 3.52, 1.55, 0.34, 13, RGBColor(255, 255, 255), bold=True)
+    _add_textbox(
+        slide,
+        _shorten(center_label, 28),
+        NODE_CENTER_X_IN - 0.78,
+        NODE_CENTER_Y_IN - 0.23,
+        1.55,
+        0.34,
+        13,
+        WHITE,
+        bold=True,
+    )
 
-    for index, item in enumerate(items[:6]):
+    for index, item in enumerate(items):
         x, y = positions[index]
-        node = slide.shapes.add_shape(1, Inches(x), Inches(y), Inches(2.45), Inches(0.86))
+        node = slide.shapes.add_shape(1, Inches(x), Inches(y), Inches(NODE_WIDTH_IN), Inches(NODE_HEIGHT_IN))
         node.fill.solid()
         node.fill.fore_color.rgb = PANEL
         node.line.color.rgb = RGBColor(204, 217, 214)
         node.line.width = Pt(0.7)
-        _add_textbox(slide, item, x + 0.18, y + 0.18, 2.05, 0.38, 13, INK, bold=index == 0)
+        _add_textbox(slide, item, x + 0.18, y + 0.18, NODE_WIDTH_IN - 0.4, 0.38, 13, INK, bold=index == 0)
 
     if slide_model.visual.note:
         _add_textbox(slide, slide_model.visual.note, 1.0, 6.75, 12.6, 0.38, 12, MUTED)
@@ -457,7 +488,7 @@ def _add_funnel_layout(slide, slide_model: Slide) -> None:
         layer.fill.solid()
         layer.fill.fore_color.rgb = HIGHLIGHT if index == 1 else (ACCENT if index % 2 else PANEL)
         layer.line.fill.background()
-        text_color = RGBColor(255, 255, 255) if index in {1, 3, 5} else INK
+        text_color = WHITE if index in {1, 3, 5} else INK
         _add_textbox(slide, item, x + 0.25, y + 0.13, width - 0.5, 0.28, 13, text_color, bold=index == 1)
 
 
@@ -579,12 +610,8 @@ def _title_font_size(slide_model: Slide) -> int:
     return 30
 
 
-def _has_side_notes(slide_model: Slide) -> bool:
-    return slide_model.visual.type != "none" and slide_model.composition.supporting_text_role == "side_notes"
-
-
 def _content_width(slide_model: Slide) -> float:
-    return CONTENT_WITH_NOTES_WIDTH if _has_side_notes(slide_model) else CONTENT_FULL_WIDTH
+    return content_width_in(slide_model)
 
 
 def _add_side_notes(slide, slide_model: Slide) -> None:
@@ -596,7 +623,7 @@ def _add_side_notes(slide, slide_model: Slide) -> None:
         return
     panel = slide.shapes.add_shape(1, Inches(NOTES_LEFT), Inches(2.35), Inches(NOTES_WIDTH), Inches(4.55))
     panel.fill.solid()
-    panel.fill.fore_color.rgb = RGBColor(255, 255, 255)
+    panel.fill.fore_color.rgb = WHITE
     panel.line.color.rgb = RGBColor(218, 226, 224)
     panel.line.width = Pt(0.5)
     _add_textbox(slide, "NOTES", NOTES_LEFT + 0.25, 2.62, 1.2, 0.25, 11, ACCENT, bold=True)
@@ -686,15 +713,6 @@ def _shorten(text: str, max_chars: int) -> str:
     if len(cleaned) <= max_chars:
         return cleaned
     return cleaned[: max_chars - 1].rstrip() + "..."
-
-
-def _target_index(target: str) -> int | None:
-    if not target.startswith("bullet_"):
-        return None
-    try:
-        return int(target.split("_", 1)[1])
-    except ValueError:
-        return None
 
 
 def _deck_filename(course_title: str) -> str:

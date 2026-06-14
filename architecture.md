@@ -14,7 +14,7 @@ course script
   -> localized slide/narration JSON
   -> PPTX slide renderer
   -> TTS generation
-  -> slide image export
+  -> title/content slide image export
   -> video composition
   -> final MP4 and artifacts
 ```
@@ -30,8 +30,8 @@ course script
 - Composition guidance: each slide can declare whether the visual, text, split layout, or full-canvas diagram should dominate
 - Visual guidance: per-slide highlight metadata rendered as orange boxes or focus regions during video composition
 - TTS: provider adapter interface, with `mock` and `minimax` implemented
-- Video: FFmpeg for stable composition; slide PNGs are exported from PPTX when possible, with a direct Pillow fallback
-- Subtitles: generated SRT from speaker scripts and audio durations
+- Video: MoviePy for clip composition backed by FFmpeg encoding; title/content slide PNGs are exported from PPTX when possible, with a direct Pillow fallback
+- Subtitles: generated SRT from speaker scripts and audio durations, burned into the final MP4 by default
 - Configuration: `.env` plus typed application settings
 - Output language: `COURSE_VIDEO_OUTPUT_LANGUAGE`, default `zh-CN`, applies after `source.md`
 - Artifacts: generated into `outputs/<run_id>/`
@@ -73,7 +73,7 @@ Responsibilities:
 - Convert slide models into an editable PowerPoint deck.
 - Render title, bullets, sub-bullets, tables, flows, node maps, cards, funnels, quadrants, diagrams, and visual hierarchy.
 - Render highlight regions as metadata and/or overlay layers.
-- Export slide PNGs for video composition.
+- Export title and content slide PNGs for video composition.
 
 ### `src/course_video_generator/tts`
 
@@ -83,7 +83,8 @@ Responsibilities:
 - Rewrite narration for natural Chinese speech where needed.
 - Generate one audio file per slide.
 - Support MiniMax TTS for Chinese narration audio.
-- Record durations and provider metadata.
+- Validate audio artifacts before composition.
+- Probe audio durations when possible and write per-slide duration metadata.
 - Support a mock provider for repeatable local tests without paid APIs.
 
 ### `src/course_video_generator/video`
@@ -93,10 +94,10 @@ Composes slide images, narration audio, subtitles, and highlight overlays into a
 Responsibilities:
 - Generate subtitles from slide speaker scripts and audio durations.
 - Export slide images from the generated PPTX or a fallback renderer.
-- Create one video segment per slide using audio duration.
-- Add timed highlight overlays based on cue metadata.
-- Generate an SRT subtitle file.
-- Concatenate all segments into `final.mp4`.
+- Create one MoviePy title intro clip plus one clip per narrated slide using audio duration.
+- Add timed highlight overlays based on cue metadata and slide visual type.
+- Generate an SRT subtitle file and burn it into the final video by default.
+- Concatenate clips into `final.mp4`.
 
 ### `src/course_video_generator/cli`
 
@@ -182,9 +183,11 @@ outputs/
     ppt/
       ai-course-video-generator.pptx
     slide_images/
+      title-slide.png
       slide-001.png
     audio/
       slide-001.mock-audio.json
+      slide-001.mock-audio.json.duration.json
     subtitles/
       final.srt
     video/
@@ -202,6 +205,7 @@ outputs/
 - Provide a mock planner mode to test the workflow without LLM APIs.
 - Log provider calls, durations, generated paths, and failures.
 - Treat FFmpeg availability as a preflight before paid TTS calls.
+- Keep timing inspectable with audio duration sidecars and SRT output.
 
 ## MVP Boundary
 
@@ -210,7 +214,7 @@ In scope:
 - Editable PPTX generation.
 - Chinese-by-default generated course plan, PPTX, narration scripts, subtitles, and TTS input.
 - Per-slide Chinese narration generation.
-- MP4 composition with slide-level timing.
+- MP4 composition with a title intro and slide-level timing.
 - Highlight overlays keyed to slide content.
 - README-ready setup and usage flow.
 

@@ -272,16 +272,32 @@ Consequences:
 - `--stage slides` now writes source, planning artifacts, and PPTX only.
 - Video composition should add a real PPTX-to-PNG or equivalent rasterization path instead of reviving the old HTML/SVG renderer.
 
-## 2026-06-14: Compose final MP4 with FFmpeg
+## 2026-06-14: Compose final MP4 with MoviePy and FFmpeg
 
 Decision:
-Implement final video composition with FFmpeg. The pipeline exports one PNG per narrated slide, generates per-slide TTS audio, writes SRT subtitles, creates one MP4 segment per slide, applies timed orange highlight overlays from highlight cues, and concatenates segments into `video/final.mp4`.
+Implement final video composition with MoviePy backed by FFmpeg. The pipeline exports a title-slide PNG plus one PNG per narrated slide, generates per-slide TTS audio, writes SRT subtitles, creates a short title intro clip plus one clip per narrated slide, applies timed orange highlight overlays from highlight cues, burns subtitles into the composed video, and writes `video/final.mp4`.
 
 Reasoning:
-FFmpeg is stable, widely available, and well suited for image-plus-audio composition. Keeping composition in a dedicated video module preserves the provider boundaries and makes failures explicit.
+MoviePy keeps the slide/audio/subtitle/overlay composition readable in Python while still relying on FFmpeg for robust MP4 encoding. Keeping composition in a dedicated video module preserves the provider boundaries and makes failures explicit.
 
 Consequences:
 - `--stage all` now preflights FFmpeg before paid TTS calls.
 - PowerPoint export is attempted first for slide PNGs on Windows; if unavailable, a Pillow fallback renderer creates static video frames from `CoursePlan`.
 - The run report now includes `slide_image_paths` and `video_path`.
-- Subtitles are generated as an SRT sidecar file; subtitle burn-in remains a future enhancement.
+- Subtitles are generated as an SRT sidecar file and burned into the final MP4 by default.
+- MoviePy is a runtime dependency for video composition.
+- The title slide is included as a short silent intro, and subtitle timestamps start after that intro so the SRT sidecar aligns with the final MP4.
+
+## 2026-06-14: Harden video output before real TTS testing
+
+Decision:
+Add audio validation, duration probe metadata, subtitle burn-in, and visual-type-aware highlight placement before running paid MiniMax output through final MP4 composition.
+
+Reasoning:
+Real TTS calls are slow and paid, so failures should happen before composition whenever possible. The final demo also needs visible subtitles and attention guidance that lines up with varied slide layouts, not just bullet rows.
+
+Consequences:
+- Composition validates audio paths and mock manifests before building clips.
+- Each audio asset gets a `.duration.json` sidecar with estimated, probed, and final timing.
+- `final.srt` remains inspectable, while `video/final.mp4` burns subtitles by default.
+- Highlight overlays now choose regions based on visual type for tables, process flows, metric cards, rankings, node maps, and bullet fallback layouts.

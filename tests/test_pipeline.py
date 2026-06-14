@@ -21,7 +21,7 @@ class PipelineTests(unittest.TestCase):
             with (
                 patch("course_video_generator.pipeline.ensure_ffmpeg_available"),
                 patch("course_video_generator.pipeline.export_slide_images", return_value=[slide_image]),
-                patch("course_video_generator.pipeline.compose_final_video", return_value=video_path),
+                patch("course_video_generator.pipeline.compose_final_video", return_value=video_path) as compose,
             ):
                 report = generate_course_video_assets(
                     GenerateOptions(input_path=input_path, output_dir=tmp_path / "out", provider="mock", max_slides=1)
@@ -38,6 +38,7 @@ class PipelineTests(unittest.TestCase):
             self.assertTrue(report.audio_paths[0].exists())
             self.assertEqual(report.slide_image_paths, [slide_image])
             self.assertEqual(report.video_path, video_path)
+            self.assertEqual(compose.call_args.kwargs["subtitle_path"], report.subtitle_path)
 
     def test_generate_course_video_assets_can_skip_tts(self):
         with tempfile.TemporaryDirectory() as temp_dir:
