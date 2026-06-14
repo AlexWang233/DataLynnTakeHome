@@ -21,9 +21,9 @@ ACCENT = RGBColor(31, 122, 104)
 HIGHLIGHT = RGBColor(249, 115, 22)
 CONTENT_LEFT = 0.95
 CONTENT_FULL_WIDTH = 12.8
-CONTENT_WITH_NOTES_WIDTH = 10.45
-NOTES_LEFT = 12.0
-NOTES_WIDTH = 2.25
+CONTENT_WITH_NOTES_WIDTH = 10.15
+NOTES_LEFT = 11.65
+NOTES_WIDTH = 2.95
 
 
 class PptxSlideRenderer:
@@ -310,9 +310,14 @@ def _add_table_layout(slide, slide_model: Slide) -> None:
     left = Inches(CONTENT_LEFT)
     top = Inches(2.3)
     width = Inches(content_width)
-    height = Inches(0.55 + 0.72 * len(rows))
+    row_count = len(rows) + 1
+    available_height = 3.75 if _has_side_notes(slide_model) else 4.45
+    row_height = min(1.22, max(0.72, available_height / row_count))
+    height = Inches(row_height * row_count)
     table_shape = slide.shapes.add_table(len(rows) + 1, len(columns), left, top, width, height)
     table = table_shape.table
+    for table_row in table.rows:
+        table_row.height = Inches(row_height)
     for column_index, column in enumerate(columns):
         cell = table.cell(0, column_index)
         _style_table_cell(cell, column, fill=ACCENT, color=RGBColor(255, 255, 255), bold=True)
@@ -589,14 +594,14 @@ def _add_side_notes(slide, slide_model: Slide) -> None:
     ]
     if not notes:
         return
-    panel = slide.shapes.add_shape(1, Inches(NOTES_LEFT), Inches(2.35), Inches(NOTES_WIDTH), Inches(4.25))
+    panel = slide.shapes.add_shape(1, Inches(NOTES_LEFT), Inches(2.35), Inches(NOTES_WIDTH), Inches(4.55))
     panel.fill.solid()
     panel.fill.fore_color.rgb = RGBColor(255, 255, 255)
     panel.line.color.rgb = RGBColor(218, 226, 224)
     panel.line.width = Pt(0.5)
-    _add_textbox(slide, "NOTES", NOTES_LEFT + 0.25, 2.62, 1.2, 0.25, 10, ACCENT, bold=True)
+    _add_textbox(slide, "NOTES", NOTES_LEFT + 0.25, 2.62, 1.2, 0.25, 11, ACCENT, bold=True)
     for index, note in enumerate(notes, start=1):
-        _add_textbox(slide, note, NOTES_LEFT + 0.25, 2.95 + (index - 1) * 1.0, NOTES_WIDTH - 0.5, 0.62, 10, INK, bold=index == 1)
+        _add_textbox(slide, note, NOTES_LEFT + 0.25, 2.95 + (index - 1) * 1.15, NOTES_WIDTH - 0.5, 0.82, 11, INK, bold=index == 1)
 
 
 def _style_table_cell(cell, text: str, fill: RGBColor, color: RGBColor, bold: bool = False) -> None:

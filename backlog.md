@@ -68,6 +68,7 @@ This backlog tracks progress toward the take-home MVP.
 | Done | Render structured visual types | PPTX renderer supports visual-driven comparison tables, flows/timelines, rankings, metric cards, node maps, funnels, and quadrants. |
 | Done | Render richer visual payloads | Tables use rows/columns, metric cards use value/label/context, quadrants use axes, and composition can add side notes/title scaling. |
 | Done | Fix PPTX layout collisions | Side-note slides reserve a right rail and hierarchy connectors now render behind nodes. |
+| Done | Improve PPTX text/table readability | Side-note rail text is larger/wider and small tables expand vertically when space allows. |
 | Done | Represent highlight targets | Stable `bullet_N` identifiers are included in slides and cues. |
 | Done | Optional PPTX export | Implemented as the primary deck output. |
 
