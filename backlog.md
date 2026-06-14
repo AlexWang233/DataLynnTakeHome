@@ -99,6 +99,12 @@ This backlog tracks progress toward the take-home MVP.
 | Done | Centralize video/render layout constants | Shared slide/video geometry and styling values now live in `layout.py`; renderers no longer rely on raw PowerPoint shape IDs. |
 | Done | Keep mock video smoke tests bounded | Mock TTS duration estimates are capped so local MP4 tests complete without multi-minute encodes from long scripts. |
 | Done | Optimize MP4 composition | FFmpeg now assembles slide/audio segments, draws timed highlights, concatenates clips, and burns ASS subtitles without MoviePy clip overhead. |
+| Done | Tighten visual highlight geometry | Bullet, table, and node-map highlights now better align to exported slide content and avoid side-note overlap. |
+| Done | Fix node-map slide bounds | Ecosystem/hierarchy slides now reserve title and side-note space so nodes do not collide with headings or notes. |
+| Done | Align fallback video slide layouts | Pillow fallback images now use the same side-note lanes, table column sizing, and takeaway layout expected by highlight geometry. |
+| Done | Align ranking and side-note video layouts | Ranking slides now render with ranking geometry in fallback images; side notes use compact cue labels instead of clipped prose. |
+| Done | Tighten side-note planning contract | OpenAI prompts now require compact NOTES rail cue labels; renderers avoid visible ellipsis artifacts for legacy plans. |
+| Done | Strengthen source-grounded narration prompt | OpenAI planning now asks for richer speaker scripts grounded in source-specific examples/details, not only slide bullets. |
 
 ## Milestone 6: Demo Readiness
 

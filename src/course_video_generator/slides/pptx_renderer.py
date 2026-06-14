@@ -63,8 +63,6 @@ from ..layout import (
     MUTED_RGB,
     NODE_CENTER_HEIGHT_IN,
     NODE_CENTER_WIDTH_IN,
-    NODE_CENTER_X_IN,
-    NODE_CENTER_Y_IN,
     NODE_HEIGHT_IN,
     NODE_TEXT_HEIGHT_IN,
     NODE_TEXT_LEFT_OFFSET_IN,
@@ -77,6 +75,9 @@ from ..layout import (
     NOTES_ITEM_STEP_IN,
     NOTES_ITEM_TOP_IN,
     NOTES_LEFT_IN,
+    NOTES_BULLET_MAX_CHARS,
+    NOTES_DETAIL_MAX_CHARS,
+    NOTES_MAX_ITEMS,
     NOTES_TITLE_TOP_IN,
     NOTES_TOP_IN,
     NOTES_WIDTH_IN,
@@ -106,6 +107,10 @@ from ..layout import (
     QUADRANT_WIDTH_IN,
     RANKING_MARKER_SIZE_IN,
     RANKING_ROW_STEP_IN,
+    RANKING_TEXT_HEIGHT_IN,
+    RANKING_TEXT_LEFT_OFFSET_IN,
+    RANKING_TEXT_TOP_OFFSET_IN,
+    RANKING_TEXT_WIDTH_OFFSET_IN,
     RANKING_TOP_IN,
     SLIDE_HEIGHT_IN,
     SLIDE_TITLE_HEIGHT_IN,
@@ -117,6 +122,8 @@ from ..layout import (
     TABLE_AVAILABLE_HEIGHT_WITH_NOTES_IN,
     TABLE_CELL_HORIZONTAL_MARGIN_IN,
     TABLE_CELL_VERTICAL_MARGIN_IN,
+    TABLE_FIRST_COLUMN_MAX_IN,
+    TABLE_FIRST_COLUMN_WIDTH_RATIO,
     TABLE_MAX_COLUMNS,
     TABLE_MAX_ROW_HEIGHT_IN,
     TABLE_MAX_ROWS,
@@ -153,6 +160,7 @@ from ..layout import (
     WHITE_RGB,
     content_width_in,
     has_side_notes,
+    node_center_in,
     node_positions_in,
 )
 from ..models import CoursePlan, Slide
@@ -514,6 +522,7 @@ def _add_table_layout(slide, slide_model: Slide) -> None:
     height = Inches(row_height * row_count)
     table_shape = slide.shapes.add_table(len(rows) + 1, len(columns), left, top, width, height)
     table = table_shape.table
+    _set_table_column_widths(table, content_width, len(columns))
     for table_row in table.rows:
         table_row.height = Inches(row_height)
     for column_index, column in enumerate(columns):
@@ -548,10 +557,10 @@ def _add_ranking_layout(slide, slide_model: Slide) -> None:
         _add_textbox(
             slide,
             bullet,
-            left + 0.8,
-            y - 0.02,
+            left + RANKING_TEXT_LEFT_OFFSET_IN,
+            y + RANKING_TEXT_TOP_OFFSET_IN,
             text_width,
-            0.72,
+            RANKING_TEXT_HEIGHT_IN,
             19,
             INK,
             bold=index == 1,
@@ -625,20 +634,21 @@ def _add_metric_cards_layout(slide, slide_model: Slide) -> None:
 def _add_node_map_layout(slide, slide_model: Slide) -> None:
     items = _visual_items(slide_model, max_items=8)
     center_label = _visual_title(slide_model, slide_model.title)
-    positions = node_positions_in(len(items))
+    center_x, center_y = node_center_in(has_side_notes(slide_model))
+    positions = node_positions_in(len(items), has_side_notes(slide_model))
     for x, y in positions:
         _add_connector(
             slide,
             x + NODE_WIDTH_IN / 2,
             y + NODE_HEIGHT_IN / 2,
-            NODE_CENTER_X_IN,
-            NODE_CENTER_Y_IN,
+            center_x,
+            center_y,
         )
 
     center = slide.shapes.add_shape(
         MSO_SHAPE.OVAL,
-        Inches(NODE_CENTER_X_IN - NODE_CENTER_WIDTH_IN / 2),
-        Inches(NODE_CENTER_Y_IN - NODE_CENTER_HEIGHT_IN / 2),
+        Inches(center_x - NODE_CENTER_WIDTH_IN / 2),
+        Inches(center_y - NODE_CENTER_HEIGHT_IN / 2),
         Inches(NODE_CENTER_WIDTH_IN),
         Inches(NODE_CENTER_HEIGHT_IN),
     )
@@ -648,8 +658,8 @@ def _add_node_map_layout(slide, slide_model: Slide) -> None:
     _add_textbox(
         slide,
         _shorten(center_label, 28),
-        NODE_CENTER_X_IN - 0.78,
-        NODE_CENTER_Y_IN - 0.23,
+        center_x - 0.78,
+        center_y - 0.23,
         1.55,
         0.34,
         13,
@@ -819,10 +829,7 @@ def _content_width(slide_model: Slide) -> float:
 
 
 def _add_side_notes(slide, slide_model: Slide) -> None:
-    notes = [
-        _combine_bullet_and_detail(slide_model, index, bullet)
-        for index, bullet in enumerate(slide_model.bullet_points[:3], start=1)
-    ]
+    notes = _side_note_labels(slide_model)
     if not notes:
         return
     panel = slide.shapes.add_shape(
@@ -860,6 +867,8 @@ def _style_table_cell(cell, text: str, fill: RGBColor, color: RGBColor, bold: bo
     cell.margin_bottom = Inches(TABLE_CELL_VERTICAL_MARGIN_IN)
     frame = cell.text_frame
     frame.clear()
+    frame.word_wrap = True
+    frame.auto_size = MSO_AUTO_SIZE.TEXT_TO_FIT_SHAPE
     paragraph = frame.paragraphs[0]
     paragraph.text = text
     for run in paragraph.runs:
@@ -869,6 +878,44 @@ def _style_table_cell(cell, text: str, fill: RGBColor, color: RGBColor, bold: bo
         )
         run.font.bold = bold
         run.font.color.rgb = color
+
+
+def _compact_side_note(bullet: str, detail: str = "") -> str:
+    label = _shorten(bullet, NOTES_BULLET_MAX_CHARS)
+    if not detail:
+        return label
+    return f"{label}\n{_shorten(detail, NOTES_DETAIL_MAX_CHARS)}"
+
+
+def _side_note_labels(slide_model: Slide) -> list[str]:
+    labels_by_target = {cue.target: cue.label for cue in slide_model.highlight_cues if cue.label.strip()}
+    notes = []
+    for index, bullet in enumerate(slide_model.bullet_points[:NOTES_MAX_ITEMS], start=1):
+        label = labels_by_target.get(f"bullet_{index}", bullet)
+        notes.append(_fit_side_note_label(label))
+    return notes
+
+
+def _fit_side_note_label(text: str) -> str:
+    cleaned = " ".join(text.replace("...", "").replace("…", "").split())
+    if len(cleaned) <= NOTES_BULLET_MAX_CHARS:
+        return cleaned
+    for separator in ("：", ":", "，", ",", "、", "；", ";", "和", "与"):
+        if separator in cleaned:
+            candidate = cleaned.split(separator, 1)[0].strip()
+            if candidate:
+                return candidate[:NOTES_BULLET_MAX_CHARS]
+    return cleaned[:NOTES_BULLET_MAX_CHARS]
+
+
+def _set_table_column_widths(table, content_width: float, column_count: int) -> None:
+    if column_count <= 1:
+        return
+    first_width = min(TABLE_FIRST_COLUMN_MAX_IN, content_width * TABLE_FIRST_COLUMN_WIDTH_RATIO)
+    remaining_width = max(0.1, content_width - first_width)
+    other_width = remaining_width / (column_count - 1)
+    for index, column in enumerate(table.columns):
+        column.width = Inches(first_width if index == 0 else other_width)
 
 
 def _add_connector(slide, x1: float, y1: float, x2: float, y2: float) -> None:
@@ -939,7 +986,9 @@ def _shorten(text: str, max_chars: int) -> str:
     cleaned = " ".join(text.split())
     if len(cleaned) <= max_chars:
         return cleaned
-    return cleaned[: max_chars - 1].rstrip() + "..."
+    if max_chars <= 3:
+        return cleaned[:max_chars]
+    return cleaned[: max_chars - 3].rstrip() + "..."
 
 
 def _deck_filename(course_title: str) -> str:

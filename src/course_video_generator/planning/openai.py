@@ -198,7 +198,10 @@ COURSE_PLAN_SCHEMA: dict[str, Any] = {
                                     "type": "string",
                                     "description": "Slide element id such as bullet_1, bullet_2, bullet_3.",
                                 },
-                                "label": {"type": "string"},
+                                "label": {
+                                    "type": "string",
+                                    "description": "Very short cue label. If the slide uses side_notes, this label is shown in the notes rail and must be compact enough to fit without truncation.",
+                                },
                             },
                             "required": ["start_ratio", "end_ratio", "target", "label"],
                         },
@@ -246,8 +249,11 @@ Planning rules:
 - A title should still make sense as a standalone sentence or strong teaching point after the slide is removed from the deck.
 - Each slide needs 2-4 concise bullet points. Each bullet should be under 32 Chinese characters or 14 English words.
 - Do not copy full source sentences into bullets. Rewrite, compress, and structure.
-- Speaker scripts should be 80-160 Chinese characters when {output_language} is Chinese, with natural pauses and a teaching tone.
-- Speaker scripts must explain the bullets rather than simply reading them.
+- Speaker scripts should be 140-240 Chinese characters when {output_language} is Chinese, with natural pauses and a teaching tone.
+- Speaker scripts must be grounded in the full source material, not only in the slide bullets.
+- For every speaker_script, include at least one concrete source-specific detail, example, named entity, contrast, workflow step, or implication that may not fit on the slide.
+- Speaker scripts must explain and connect the bullets rather than simply reading them.
+- Do not invent facts beyond the source; when adding detail, draw it from the provided source material.
 - Choose a teaching structure appropriate to the source, such as concepts, definitions, steps, examples, comparisons, practice points, misconceptions, or summaries.
 - If source tables, lists, formulas, procedures, examples, or comparisons appear, convert them into suitable teaching slides rather than copying the raw structure blindly.
 - Choose varied slide layouts when useful:
@@ -284,6 +290,11 @@ Planning rules:
   - text_first only when explanation is more important than diagramming
   - split when text and visual should share the slide
   - full_canvas for maps, flows, timelines, and ecosystem/architecture diagrams
+- Use composition.supporting_text_role="side_notes" only when the slide benefits from a compact right rail.
+- Side-note slides must still keep bullet_points short and label-like; put nuance in speaker_script, not in long side-note sentences.
+- When side_notes are used, write bullets as compact labels and detail_points as short fragments so each note can fit in two lines.
+- For side_notes slides, highlight_cues.label is displayed in the right NOTES rail. Each label must be a complete compact phrase, ideally 4-10 Chinese characters, with no punctuation-heavy sentence structure and no ellipses.
+- Never rely on the renderer to shorten side-note text. If a side-note label would need truncation, rewrite it shorter before returning the plan.
 - Avoid three consecutive slides with the same visual.type or the same composition.emphasis.
 - For plans with 6 or more slides, at least half of the slides should use visual.type other than none when the source supports it.
 - When the plan has 6 or more slides, at least three slides should use layouts other than title_and_bullets.
@@ -291,6 +302,7 @@ Planning rules:
 - Remove page numbers, headers, footers, duplicated fragments, and extraction artifacts.
 - Use highlight cues to guide the video stage toward the current bullet.
 - highlight_cues targets must match bullet ids: bullet_1, bullet_2, bullet_3, bullet_4.
+- highlight_cues.label must be a short complete phrase, not a sentence. For side_notes slides it must fit directly in the NOTES rail without truncation.
 - Every bullet should have one matching highlight cue when practical.
 - Slide numbers must start at 1 and be sequential.
 - Avoid generic objectives such as "understand the workflow" unless they are actually in the source.
@@ -317,6 +329,7 @@ Evaluate and fix these issues:
    They must not be bare topic labels such as "Overview", "Introduction", "Department", "Process", or "Summary" unless expanded into a claim.
 3. Bullet points must be short enough for PowerPoint.
 4. Speaker scripts must be natural {output_language} narration for TTS.
+   They should be grounded in the full source material, include concrete source-specific examples/details, and be richer than the visible slide bullets.
 5. Do not copy long source paragraphs into bullets or narration.
 6. Tables, lists, procedures, formulas, examples, and comparisons must become appropriate teaching slides.
 7. Highlight cues must target existing bullet ids only.
@@ -328,6 +341,8 @@ Evaluate and fix these issues:
 13. Do not use empty-string detail_points; either provide useful details or an empty array.
 14. Every slide must include visual.type plus useful visual.items when the visual is not none.
 15. Every slide must include composition with emphasis, density, and supporting_text_role.
+15a. If supporting_text_role is side_notes, highlight_cues.label values must be complete compact NOTES rail labels, ideally 4-10 Chinese characters, with no ellipses or long sentence structure.
+15b. If a side-note label would need visual truncation, rewrite the label shorter instead of relying on the renderer.
 16. comparison_table should use visual.columns and visual.rows when the source has table-like data.
 17. metric_cards should use visual.metrics with value, label, and context.
 18. quadrant should use exactly two visual.axes labels.

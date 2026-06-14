@@ -5,11 +5,55 @@ from unittest.mock import patch
 
 from PIL import Image
 
-from course_video_generator.models import CoursePlan, Slide
-from course_video_generator.video.slide_images import export_slide_images
+from course_video_generator.models import CoursePlan, HighlightCue, Slide
+from course_video_generator.video.slide_images import _compact_side_note, _side_note_labels, export_slide_images
 
 
 class SlideImageExportTests(unittest.TestCase):
+    def test_compact_side_note_uses_two_short_lines(self):
+        note = _compact_side_note(
+            "Google侧重搜索、广告和AI",
+            "Google核心是搜索和广告，AI为战略重点",
+        )
+
+        lines = note.splitlines()
+        self.assertEqual(len(lines), 2)
+        self.assertLessEqual(len(lines[0]), 13)
+        self.assertLessEqual(len(lines[1]), 18)
+
+    def test_side_note_labels_prefer_highlight_cues(self):
+        slide = Slide(
+            slide_number=1,
+            title="Notes",
+            layout="comparison",
+            bullet_points=["Google和Meta广告收入主导", "亚马逊广告与AWS双轮驱动"],
+            speaker_script="This speaker script has enough detail for narration.",
+            highlight_cues=[
+                HighlightCue(0.0, 0.5, "bullet_1", "Google广告"),
+                HighlightCue(0.5, 1.0, "bullet_2", "亚马逊双轮"),
+            ],
+        )
+
+        self.assertEqual(_side_note_labels(slide), ["Google广告", "亚马逊双轮"])
+
+    def test_side_note_labels_do_not_show_ellipsis(self):
+        slide = Slide(
+            slide_number=1,
+            title="Notes",
+            layout="comparison",
+            bullet_points=["Google和Meta广告收入主导", "亚马逊广告与AWS双轮驱动"],
+            speaker_script="This speaker script has enough detail for narration.",
+            highlight_cues=[
+                HighlightCue(0.0, 0.5, "bullet_1", "Google和Meta广告收入主导"),
+                HighlightCue(0.5, 1.0, "bullet_2", "亚马逊广告与AWS双轮驱动"),
+            ],
+        )
+
+        labels = _side_note_labels(slide)
+
+        self.assertTrue(all("..." not in label and "…" not in label for label in labels))
+        self.assertTrue(all(len(label) <= 13 for label in labels))
+
     def test_fallback_export_includes_title_slide(self):
         plan = CoursePlan(
             course_title="Demo Course",

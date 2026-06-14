@@ -4,11 +4,14 @@ import tempfile
 import unittest
 from unittest.mock import patch
 
-from course_video_generator.models import AudioAsset, Slide, VisualSpec
+from course_video_generator.models import AudioAsset, CompositionSpec, Slide, VisualSpec
 from course_video_generator.layout import (
     BULLET_HIGHLIGHT_FIRST_CENTER_IN,
     BULLET_HIGHLIGHT_ROW_STEP_IN,
     PX_PER_INCH,
+    RANKING_HIGHLIGHT_TOP_OFFSET_PX,
+    RANKING_ROW_STEP_IN,
+    RANKING_TOP_IN,
     TITLE_SLIDE_SECONDS,
     highlight_box_for_slide,
 )
@@ -56,6 +59,80 @@ class VideoComposerTests(unittest.TestCase):
         center_y = y + height / 2
         expected_center = (BULLET_HIGHLIGHT_FIRST_CENTER_IN + BULLET_HIGHLIGHT_ROW_STEP_IN * 2) * PX_PER_INCH
         self.assertAlmostEqual(center_y, expected_center, delta=1)
+
+    def test_table_highlight_respects_side_notes_width(self):
+        slide = Slide(
+            slide_number=1,
+            title="Table",
+            layout="comparison",
+            bullet_points=["One", "Two", "Three"],
+            speaker_script="This speaker script has enough detail for narration.",
+            visual=VisualSpec(
+                type="comparison_table",
+                columns=["Company", "Revenue", "Function"],
+                rows=[["A", "Ads", "Targeting"], ["B", "Ads", "Search"]],
+            ),
+            composition=CompositionSpec(supporting_text_role="side_notes"),
+        )
+
+        x, _y, width, _height = highlight_box_for_slide(slide, 1)
+
+        self.assertLess(x + width, 920)
+
+    def test_node_map_highlight_uses_center_when_items_do_not_match_bullets(self):
+        slide = Slide(
+            slide_number=1,
+            title="Ecosystem",
+            layout="summary",
+            bullet_points=["Overview", "Revenue", "Infrastructure"],
+            speaker_script="This speaker script has enough detail for narration.",
+            visual=VisualSpec(
+                type="ecosystem",
+                title="Center",
+                items=["A", "B", "C", "D", "E", "F"],
+            ),
+        )
+
+        x, y, width, height = highlight_box_for_slide(slide, 1)
+
+        self.assertLess(x, 600)
+        self.assertGreater(x + width, 670)
+        self.assertLess(y, 330)
+        self.assertGreater(y + height, 400)
+
+    def test_node_map_side_notes_highlight_stays_left_of_notes_rail(self):
+        slide = Slide(
+            slide_number=1,
+            title="Ecosystem",
+            layout="summary",
+            bullet_points=["Overview", "Revenue", "Infrastructure"],
+            speaker_script="This speaker script has enough detail for narration.",
+            visual=VisualSpec(
+                type="ecosystem",
+                title="Center",
+                items=["A", "B", "C", "D", "E"],
+            ),
+            composition=CompositionSpec(supporting_text_role="side_notes"),
+        )
+
+        x, _y, width, _height = highlight_box_for_slide(slide, 2)
+
+        self.assertLess(x + width, 940)
+
+    def test_ranking_highlight_tracks_ranking_rows(self):
+        slide = Slide(
+            slide_number=1,
+            title="Ranking",
+            layout="ranking",
+            bullet_points=["One", "Two", "Three"],
+            speaker_script="This speaker script has enough detail for narration.",
+            visual=VisualSpec(type="ranking", items=["One", "Two", "Three"]),
+        )
+
+        _x, y, _width, _height = highlight_box_for_slide(slide, 3)
+
+        expected_y = (RANKING_TOP_IN + RANKING_ROW_STEP_IN * 2) * PX_PER_INCH + RANKING_HIGHLIGHT_TOP_OFFSET_PX
+        self.assertAlmostEqual(y, expected_y, delta=1)
 
     def test_highlight_clip_uses_expected_timing(self):
         clip = _highlight_clip((10, 20, 120, 60), 1.5, 3.0)
