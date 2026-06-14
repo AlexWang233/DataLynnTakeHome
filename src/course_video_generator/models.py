@@ -317,8 +317,10 @@ class RunReport:
     output_dir: Path
     course_plan_path: Path
     presentation_path: Path | None
+    slide_image_paths: list[Path]
     audio_paths: list[Path]
     subtitle_path: Path | None
+    video_path: Path | None
     provider: str
     llm_provider: str = ""
     tts_provider: str = ""
@@ -328,8 +330,10 @@ class RunReport:
             "output_dir": str(self.output_dir),
             "course_plan_path": str(self.course_plan_path),
             "presentation_path": str(self.presentation_path) if self.presentation_path else None,
+            "slide_image_paths": [str(path) for path in self.slide_image_paths],
             "audio_paths": [str(path) for path in self.audio_paths],
             "subtitle_path": str(self.subtitle_path) if self.subtitle_path else None,
+            "video_path": str(self.video_path) if self.video_path else None,
             "provider": self.provider,
             "llm_provider": self.llm_provider or self.provider,
             "tts_provider": self.tts_provider or self.provider,

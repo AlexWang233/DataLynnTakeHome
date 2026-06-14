@@ -60,7 +60,7 @@ This backlog tracks progress toward the take-home MVP.
 | --- | --- | --- |
 | Done | Choose renderer | PPTX is now the primary slide deliverable. |
 | Done | Implement base slide theme | Readable Chinese typography and professional spacing. |
-| Todo | Render slide images | PNG export is still pending for MP4 composition. |
+| Done | Render slide images | Exports PPTX slides when PowerPoint is available, with a Pillow fallback renderer. |
 | Done | Generate PPTX deck | Pipeline writes an editable PowerPoint file under `outputs/<run>/ppt/`. |
 | Done | Improve PPTX baseline design | Added title summary panel and alternating takeaway layout. |
 | Done | Add adaptive PPTX layouts | Renderer can choose bullet, takeaway, comparison, and ranking layouts from slide content. |
@@ -88,11 +88,11 @@ This backlog tracks progress toward the take-home MVP.
 
 | Status | Task | Notes |
 | --- | --- | --- |
-| Todo | Check FFmpeg availability | Fail early with clear instructions. |
-| Todo | Create per-slide video segments | Duration based on slide audio. |
-| Todo | Add highlight overlays | Use orange boxes or regions from cue metadata. |
-| Todo | Add optional subtitles | Burn in or package SRT with final output. |
-| Todo | Concatenate final MP4 | Save under `outputs/<run_id>/video/final.mp4`. |
+| Done | Check FFmpeg availability | Full stage preflights FFmpeg before calling paid TTS. |
+| Done | Create per-slide video segments | Duration based on probed audio when available, otherwise TTS estimate. |
+| Done | Add highlight overlays | Uses timed orange boxes from highlight cue ratios. |
+| Done | Add subtitles | Writes SRT file beside the final video. |
+| Done | Concatenate final MP4 | Saves under `outputs/<run_id>/video/final.mp4`. |
 
 ## Milestone 6: Demo Readiness
 
@@ -108,4 +108,4 @@ This backlog tracks progress toward the take-home MVP.
 
 ## Current Next Step
 
-Run a fresh OpenAI `--stage slides` pass and inspect `course_plan.json` visual types plus the generated PPTX before spending MiniMax TTS quota.
+Install FFmpeg, then run a full OpenAI + MiniMax `--stage all` pass to generate and review the final MP4.

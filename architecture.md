@@ -30,7 +30,7 @@ course script
 - Composition guidance: each slide can declare whether the visual, text, split layout, or full-canvas diagram should dominate
 - Visual guidance: per-slide highlight metadata rendered as orange boxes or focus regions during video composition
 - TTS: provider adapter interface, with `mock` and `minimax` implemented
-- Video: FFmpeg for stable composition, with MoviePy as a Python orchestration layer if useful
+- Video: FFmpeg for stable composition; slide PNGs are exported from PPTX when possible, with a direct Pillow fallback
 - Subtitles: generated SRT from speaker scripts and audio durations
 - Configuration: `.env` plus typed application settings
 - Output language: `COURSE_VIDEO_OUTPUT_LANGUAGE`, default `zh-CN`, applies after `source.md`
@@ -73,7 +73,7 @@ Responsibilities:
 - Convert slide models into an editable PowerPoint deck.
 - Render title, bullets, sub-bullets, tables, flows, node maps, cards, funnels, quadrants, diagrams, and visual hierarchy.
 - Render highlight regions as metadata and/or overlay layers.
-- Export slide PNGs for video composition in a future stage.
+- Export slide PNGs for video composition.
 
 ### `src/course_video_generator/tts`
 
@@ -92,9 +92,10 @@ Composes slide images, narration audio, subtitles, and highlight overlays into a
 
 Responsibilities:
 - Generate subtitles from slide speaker scripts and audio durations.
+- Export slide images from the generated PPTX or a fallback renderer.
 - Create one video segment per slide using audio duration.
 - Add timed highlight overlays based on cue metadata.
-- Add subtitles when enabled.
+- Generate an SRT subtitle file.
 - Concatenate all segments into `final.mp4`.
 
 ### `src/course_video_generator/cli`
@@ -180,10 +181,14 @@ outputs/
       plan_quality_report.json
     ppt/
       ai-course-video-generator.pptx
+    slide_images/
+      slide-001.png
     audio/
       slide-001.mock-audio.json
     subtitles/
       final.srt
+    video/
+      final.mp4
     run_report.json
 ```
 
@@ -196,7 +201,7 @@ outputs/
 - Provide a mock TTS mode to test the workflow without external APIs.
 - Provide a mock planner mode to test the workflow without LLM APIs.
 - Log provider calls, durations, generated paths, and failures.
-- Treat FFmpeg availability as a startup check.
+- Treat FFmpeg availability as a preflight before paid TTS calls.
 
 ## MVP Boundary
 

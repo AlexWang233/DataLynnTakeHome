@@ -83,11 +83,16 @@ def main(argv: list[str] | None = None) -> int:
             enable_plan_revision=not args.no_plan_revision,
             stage=args.stage,
         )
-        report = generate_course_video_assets(options)
+        try:
+            report = generate_course_video_assets(options)
+        except Exception as error:
+            print(f"Error: {error}", file=sys.stderr)
+            return 1
         print(f"Generated course assets in: {report.output_dir}")
         print(f"Course plan: {report.course_plan_path}")
         print(f"PPTX: {report.presentation_path or 'skipped'}")
         print(f"Subtitles: {report.subtitle_path or 'skipped'}")
+        print(f"Video: {report.video_path or 'skipped'}")
         return 0
 
     parser.print_help()

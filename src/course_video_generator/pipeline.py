@@ -14,6 +14,8 @@ from .planning.quality import evaluate_course_plan
 from .slides.pptx_renderer import PptxSlideRenderer
 from .tts.minimax import MiniMaxTtsProvider
 from .tts.mock import MockTtsProvider
+from .video.composer import compose_final_video, ensure_ffmpeg_available, refresh_audio_durations
+from .video.slide_images import export_slide_images
 from .video.subtitles import write_srt
 
 
@@ -47,8 +49,10 @@ def generate_course_video_assets(options: GenerateOptions) -> RunReport:
     output_dir = options.output_dir
     planning_dir = output_dir / "planning"
     ppt_dir = output_dir / "ppt"
+    slide_images_dir = output_dir / "slide_images"
     audio_dir = output_dir / "audio"
     subtitles_dir = output_dir / "subtitles"
+    video_dir = output_dir / "video"
 
     for directory in (output_dir, planning_dir):
         directory.mkdir(parents=True, exist_ok=True)
@@ -85,6 +89,8 @@ def generate_course_video_assets(options: GenerateOptions) -> RunReport:
     )
 
     presentation_path = None
+    slide_image_paths: list[Path] = []
+    video_path = None
     if options.stage in {"slides", "all"}:
         ppt_dir.mkdir(parents=True, exist_ok=True)
         ppt_renderer = PptxSlideRenderer(ppt_dir)
@@ -94,21 +100,28 @@ def generate_course_video_assets(options: GenerateOptions) -> RunReport:
         audio_paths = []
         subtitle_path = None
     else:
+        ensure_ffmpeg_available()
         audio_dir.mkdir(parents=True, exist_ok=True)
         subtitles_dir.mkdir(parents=True, exist_ok=True)
         tts = _build_tts_provider(tts_provider, settings, audio_dir)
-        audio_assets = [tts.generate(slide) for slide in course_plan.slides]
+        audio_assets = refresh_audio_durations([tts.generate(slide) for slide in course_plan.slides])
         audio_paths = [asset.path for asset in audio_assets]
 
         subtitle_path = subtitles_dir / "final.srt"
         write_srt(course_plan.slides, audio_assets, subtitle_path)
+        if presentation_path is None:
+            raise RuntimeError("PPTX rendering is required before final MP4 composition")
+        slide_image_paths = export_slide_images(presentation_path, course_plan, slide_images_dir)
+        video_path = compose_final_video(course_plan, slide_image_paths, audio_assets, video_dir)
 
     report = RunReport(
         output_dir=output_dir,
         course_plan_path=course_plan_path,
         presentation_path=presentation_path,
+        slide_image_paths=slide_image_paths,
         audio_paths=audio_paths,
         subtitle_path=subtitle_path,
+        video_path=video_path if options.stage == "all" and not options.skip_tts else None,
         provider=f"{llm_provider}+{'skipped' if options.stage != 'all' or options.skip_tts else tts_provider}",
         llm_provider=llm_provider,
         tts_provider="skipped" if options.stage != "all" or options.skip_tts else tts_provider,

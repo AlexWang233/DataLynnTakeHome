@@ -64,8 +64,8 @@ The current first slice is intentionally dependency-light:
 - Keep prompts and renderers general-purpose for arbitrary course scripts; do not overfit behavior to the sample PDF in `examples/`.
 - Prefer explicit structured visual metadata from the course plan over topic-specific renderer heuristics. `visual.type` should drive PPTX shapes when present; `layout` is a broader compatibility hint.
 - Preserve richer visual payloads when improving planning or rendering: table rows/columns, metric card fields, quadrant axes, and slide composition should be used before falling back to flat `items`.
-- The slide renderer writes an editable PPTX deck before PNG/video export is added.
-- The video module currently provides subtitles; MP4 composition is the next major milestone.
+- The slide renderer writes an editable PPTX deck; full video runs also create slide PNGs for composition.
+- The video module writes SRT subtitles and composes `video/final.mp4` with FFmpeg, using timed orange highlight overlays from slide cues.
 
 ## Development Workflow
 

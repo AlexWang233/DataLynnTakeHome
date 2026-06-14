@@ -1,6 +1,7 @@
 from pathlib import Path
 import tempfile
 import unittest
+from unittest.mock import patch
 
 from course_video_generator.config import Settings
 from course_video_generator.pipeline import GenerateOptions, _build_planner, _build_tts_provider, generate_course_video_assets
@@ -15,9 +16,16 @@ class PipelineTests(unittest.TestCase):
             input_path = tmp_path / "script.md"
             input_path.write_text("# Demo\n\nThis is a sample teaching script.", encoding="utf-8")
 
-            report = generate_course_video_assets(
-                GenerateOptions(input_path=input_path, output_dir=tmp_path / "out", provider="mock")
-            )
+            slide_image = tmp_path / "out" / "slide_images" / "slide-001.png"
+            video_path = tmp_path / "out" / "video" / "final.mp4"
+            with (
+                patch("course_video_generator.pipeline.ensure_ffmpeg_available"),
+                patch("course_video_generator.pipeline.export_slide_images", return_value=[slide_image]),
+                patch("course_video_generator.pipeline.compose_final_video", return_value=video_path),
+            ):
+                report = generate_course_video_assets(
+                    GenerateOptions(input_path=input_path, output_dir=tmp_path / "out", provider="mock", max_slides=1)
+                )
 
             self.assertTrue(report.course_plan_path.exists())
             self.assertTrue((tmp_path / "out" / "planning" / "final_course_plan.json").exists())
@@ -28,6 +36,8 @@ class PipelineTests(unittest.TestCase):
             self.assertTrue(report.subtitle_path.exists())
             self.assertTrue((tmp_path / "out" / "run_report.json").exists())
             self.assertTrue(report.audio_paths[0].exists())
+            self.assertEqual(report.slide_image_paths, [slide_image])
+            self.assertEqual(report.video_path, video_path)
 
     def test_generate_course_video_assets_can_skip_tts(self):
         with tempfile.TemporaryDirectory() as temp_dir:
@@ -49,6 +59,7 @@ class PipelineTests(unittest.TestCase):
             self.assertTrue(report.presentation_path.exists())
             self.assertEqual(report.audio_paths, [])
             self.assertIsNone(report.subtitle_path)
+            self.assertIsNone(report.video_path)
 
     def test_generate_course_video_assets_can_stop_after_plan(self):
         with tempfile.TemporaryDirectory() as temp_dir:
@@ -71,6 +82,7 @@ class PipelineTests(unittest.TestCase):
             self.assertIsNone(report.presentation_path)
             self.assertEqual(report.audio_paths, [])
             self.assertIsNone(report.subtitle_path)
+            self.assertIsNone(report.video_path)
 
     def test_provider_builders_keep_mock_path_available(self):
         settings = Settings()

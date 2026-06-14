@@ -1,6 +1,6 @@
 # AI Course Video Generator
 
-Runnable MVP foundation for an AI-powered course video generation system. The project takes a Chinese teaching script and creates structured course content, PPT-style slide pages, speaker scripts, mock voiceover metadata, subtitles, and a run report. Real LLM, TTS, PNG export, and MP4 composition are planned behind the same module boundaries.
+Runnable MVP foundation for an AI-powered course video generation system. The project takes a course script and creates structured course content, an editable PPTX deck, speaker scripts, voiceover audio, subtitles, slide images, a final MP4, and a run report.
 
 ## Current Capabilities
 
@@ -16,14 +16,16 @@ Runnable MVP foundation for an AI-powered course video generation system. The pr
 - Creates per-slide mock audio manifests with estimated durations.
 - Supports MiniMax TTS audio generation.
 - Generates an SRT subtitle file.
+- Exports slide images for video composition, using PowerPoint export when available and a Pillow fallback otherwise.
+- Composes a final MP4 with FFmpeg and timed orange highlight overlays.
 - Writes a run report with artifact paths and provider settings.
 
 ## Requirements
 
 - Python 3.11+
-- No paid API keys are required for the current mock pipeline.
+- FFmpeg available on PATH for `--stage all` video composition.
 
-FFmpeg will be required once the final MP4 composition stage is implemented.
+No paid API keys are required for planning/PPTX smoke tests with `--provider mock`, but a real TTS provider is needed for natural voiceover.
 
 ## Setup
 
@@ -80,7 +82,7 @@ To test real OpenAI planning and PPTX generation before spending TTS quota:
 python -m course_video_generator generate --input "examples/Core Departments in Tech Companies.pdf" --output outputs/openai-pptx-check --llm-provider openai --stage slides
 ```
 
-Inspect `course_plan.json` and the generated PPTX first. Run `--stage all` only after the slides and speaker scripts look good.
+Inspect `course_plan.json` and the generated PPTX first. Run `--stage all` only after the slides and speaker scripts look good. The full stage preflights FFmpeg before calling TTS, then writes `slide_images/`, `audio/`, `subtitles/final.srt`, and `video/final.mp4`.
 For slide quality review, check each slide's `visual.type`, `visual` payload fields, and `composition` in `course_plan.json`; these fields drive non-bullet PPTX layouts. `planning/plan_quality_report.json` summarizes common plan-level quality risks.
 
 By default, OpenAI planning uses an extra critique/revision pass before validation. To save one LLM call during rough experiments, add:
@@ -121,10 +123,14 @@ outputs/demo/
     plan_quality_report.json
   ppt/
     ai-course-video-generator.pptx
+  slide_images/
+    slide-001.png
   audio/
     slide-001.mock-audio.json or slide-001.mp3
   subtitles/
     final.srt
+  video/
+    final.mp4
   run_report.json
 ```
 
@@ -151,13 +157,12 @@ The default `mock` provider keeps local development deterministic. Real provider
 
 - LLM planner: LangChain `ChatOpenAI` with structured output.
 - TTS: MiniMax T2A.
-- Video: FFmpeg-based composition with timed highlight overlays and optional subtitles.
+- Video: FFmpeg-based composition with timed highlight overlays and generated SRT subtitles.
 
 ## Known Limitations
 
 - PDF ingestion supports text-based PDFs and preserves simple tables as Markdown. Scanned image PDFs will need an OCR stage.
-- MiniMax audio duration is currently estimated from text; exact media probing will be added with the MP4 stage.
-- Slides are exported as editable PPTX, not PNG yet.
-- Final MP4 composition is stubbed for the next milestone.
+- MiniMax audio duration is probed with `ffprobe` when available, otherwise the text estimate is used.
+- PowerPoint slide export is attempted first on Windows. If PowerPoint automation is unavailable, the MP4 path uses a Pillow-rendered static slide fallback.
 
 See `backlog.md` for the current implementation roadmap.

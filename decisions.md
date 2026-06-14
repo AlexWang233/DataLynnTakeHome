@@ -271,3 +271,17 @@ The HTML/SVG renderer only supported simple bullets and no longer reflected the 
 Consequences:
 - `--stage slides` now writes source, planning artifacts, and PPTX only.
 - Video composition should add a real PPTX-to-PNG or equivalent rasterization path instead of reviving the old HTML/SVG renderer.
+
+## 2026-06-14: Compose final MP4 with FFmpeg
+
+Decision:
+Implement final video composition with FFmpeg. The pipeline exports one PNG per narrated slide, generates per-slide TTS audio, writes SRT subtitles, creates one MP4 segment per slide, applies timed orange highlight overlays from highlight cues, and concatenates segments into `video/final.mp4`.
+
+Reasoning:
+FFmpeg is stable, widely available, and well suited for image-plus-audio composition. Keeping composition in a dedicated video module preserves the provider boundaries and makes failures explicit.
+
+Consequences:
+- `--stage all` now preflights FFmpeg before paid TTS calls.
+- PowerPoint export is attempted first for slide PNGs on Windows; if unavailable, a Pillow fallback renderer creates static video frames from `CoursePlan`.
+- The run report now includes `slide_image_paths` and `video_path`.
+- Subtitles are generated as an SRT sidecar file; subtitle burn-in remains a future enhancement.
