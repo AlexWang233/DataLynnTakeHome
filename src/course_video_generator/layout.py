@@ -121,7 +121,7 @@ RANKING_TOP_IN = 2.35
 RANKING_MARKER_SIZE_IN = 0.52
 RANKING_ROW_STEP_IN = 0.98
 RANKING_HIGHLIGHT_LEFT_IN = 0.85
-RANKING_HIGHLIGHT_WIDTH_PX = 1040
+RANKING_HIGHLIGHT_RIGHT_MARGIN_IN = 0.55
 RANKING_HIGHLIGHT_HEIGHT_PX = 62
 RANKING_HIGHLIGHT_TOP_OFFSET_PX = -5
 RANKING_TEXT_LEFT_OFFSET_IN = 0.8
@@ -346,12 +346,19 @@ def quadrant_geometry_in(slide: "Slide") -> tuple[float, float, float, float]:
     return CONTENT_LEFT_IN + QUADRANT_HORIZONTAL_MARGIN_IN / 2, QUADRANT_TOP_IN, width, QUADRANT_HEIGHT_IN
 
 
+def ranking_highlight_geometry_in(slide: "Slide", index: int) -> tuple[float, float, float, float]:
+    left = RANKING_HIGHLIGHT_LEFT_IN
+    width = max(1.0, content_width_in(slide) - (left - CONTENT_LEFT_IN) - RANKING_HIGHLIGHT_RIGHT_MARGIN_IN)
+    top = RANKING_TOP_IN + (index - 1) * RANKING_ROW_STEP_IN
+    return left, top, width, RANKING_HIGHLIGHT_HEIGHT_PX / PX_PER_INCH
+
+
 def should_draw_highlight_overlay(slide: "Slide") -> bool:
     return slide.visual.type != "funnel" and slide.layout != "funnel"
 
 
 def effective_highlight_cues(slide: "Slide") -> list[tuple[int, float, float]]:
-    bullet_count = len(slide.bullet_points)
+    bullet_count = min(len(slide.bullet_points), drawable_highlight_count(slide))
     if bullet_count <= 0:
         return []
     expected = set(range(1, bullet_count + 1))
@@ -369,6 +376,16 @@ def effective_highlight_cues(slide: "Slide") -> list[tuple[int, float, float]]:
         (index, (index - 1) / bullet_count, index / bullet_count)
         for index in range(1, bullet_count + 1)
     ]
+
+
+def drawable_highlight_count(slide: "Slide") -> int:
+    if slide.visual.type == "comparison_table" and slide.visual.rows:
+        return len(slide.visual.rows)
+    if slide.visual.type == "metric_cards":
+        card_count = len(slide.visual.metrics or slide.visual.items)
+        if card_count:
+            return card_count
+    return len(slide.bullet_points)
 
 
 def node_positions_in(count: int, with_side_notes: bool = False) -> list[tuple[float, float]]:
@@ -428,8 +445,13 @@ def highlight_box_for_slide(slide: "Slide", index: int) -> tuple[int, int, int, 
             inch_to_px(height) + inset * 2,
         )
     if visual_type == "ranking":
-        y = inch_to_px(RANKING_TOP_IN + (index - 1) * RANKING_ROW_STEP_IN) + RANKING_HIGHLIGHT_TOP_OFFSET_PX
-        return inch_to_px(RANKING_HIGHLIGHT_LEFT_IN), y, RANKING_HIGHLIGHT_WIDTH_PX, RANKING_HIGHLIGHT_HEIGHT_PX
+        x, y, width, height = ranking_highlight_geometry_in(slide, index)
+        return (
+            inch_to_px(x),
+            inch_to_px(y) + RANKING_HIGHLIGHT_TOP_OFFSET_PX,
+            inch_to_px(width),
+            inch_to_px(height),
+        )
     if visual_type == "illustration":
         if index == 1:
             return (

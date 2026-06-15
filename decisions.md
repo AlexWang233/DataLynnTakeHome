@@ -314,3 +314,30 @@ Consequences:
 - Metric cards, process flows, funnels, and quadrants now reserve the right notes rail consistently.
 - Highlight boxes for process steps and metric cards use the same geometry as rendered visuals.
 - Funnel slides keep subtitle timing but suppress highlight overlays for now, since funnel highlight regions need a more deliberate design pass.
+
+## 2026-06-14: Require one-to-one visual rows/cards for bullet highlights
+
+Decision:
+For `comparison_table` and `metric_cards` visuals, require the number of rendered rows/cards to match the number of slide bullet points.
+
+Reasoning:
+Highlight cues target `bullet_N`, but table/card highlights are drawn over visual rows/cards. If a slide has more bullets than rendered rows/cards, the video stage can draw a highlight over an empty visual slot.
+
+Consequences:
+- Course-plan validation rejects comparison tables whose `visual.rows` count differs from `bullet_points`.
+- Course-plan validation rejects metric-card visuals whose `visual.metrics` or card items count differs from `bullet_points`.
+- OpenAI planning and repair prompts now state the one-to-one rule explicitly.
+- Legacy mismatched plans stop highlight timing at the number of drawable rows/cards, avoiding phantom highlight overlays.
+
+## 2026-06-14: Make ranking highlights side-note aware
+
+Decision:
+Compute ranking highlight width from the active content lane rather than a fixed pixel width.
+
+Reasoning:
+Ranking slides can use a right-side notes rail. A fixed full-width highlight box covered the notes rail even though the ranking text itself was already rendered inside the reduced content lane.
+
+Consequences:
+- Ranking overlays now end before the notes rail on side-note slides.
+- Ranking highlight Y placement remains tied to ranking row geometry.
+- Regression coverage checks that side-note ranking highlights stay left of the notes rail.

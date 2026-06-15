@@ -108,6 +108,8 @@ This backlog tracks progress toward the take-home MVP.
 | Done | Guard MiniMax per-slide TTS length | MiniMax generation is explicitly per slide and rejects overlong slide narration before making a provider call. |
 | Done | Add OpenAI narration expansion pass | OpenAI planning now performs a targeted speaker-script expansion pass when Chinese narration is too terse. |
 | Done | Share visual lane geometry for highlights | Process, metric-card, funnel, and quadrant visuals now use shared content-lane geometry so side-note slides do not overlap notes and highlight boxes align with rendered content. |
+| Done | Enforce visual/bullet highlight alignment | Comparison-table rows and metric cards must now match bullet count; legacy mismatches skip phantom highlight targets instead of drawing over empty slide areas. |
+| Done | Fix ranking highlight width | Ranking overlays now use the side-note-aware content lane instead of a fixed full-slide width. |
 
 ## Milestone 6: Demo Readiness
 

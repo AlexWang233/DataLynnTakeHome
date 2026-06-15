@@ -224,6 +224,12 @@ class Slide:
         if len(self.speaker_script.strip()) < 20:
             raise ValueError("speaker_script is too short")
         self.visual.validate()
+        if self.visual.type == "comparison_table" and self.visual.rows and len(self.visual.rows) != len(self.bullet_points):
+            raise ValueError("comparison_table visual rows must align one-to-one with bullet_points")
+        if self.visual.type == "metric_cards":
+            card_count = len(self.visual.metrics or self.visual.items)
+            if card_count and card_count != len(self.bullet_points):
+                raise ValueError("metric_cards visual cards must align one-to-one with bullet_points")
         self.composition.validate()
         valid_targets = {f"bullet_{index}" for index in range(1, len(self.bullet_points) + 1)}
         for cue in self.highlight_cues:

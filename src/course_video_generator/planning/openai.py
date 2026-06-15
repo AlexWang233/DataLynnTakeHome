@@ -314,7 +314,9 @@ Planning rules:
 - Populate visual.items with the labels, steps, nodes, cards, rows, or quadrant names the PPTX renderer should draw.
 - Use visual.relationships for axes, connectors, pairings, or flow relationships when helpful; otherwise return an empty array.
 - Use visual.columns and visual.rows for comparison_table when there are clear categories, roles, features, pros/cons, examples, or table-like data.
+- Hard requirement: if visual.type is comparison_table, visual.rows must have exactly the same number of rows as bullet_points. Each bullet should summarize or label its corresponding table row.
 - Use visual.metrics for metric_cards when the source provides numbers, principles, compact facts, or short evidence cards. Each metric needs value, label, and context.
+- Hard requirement: if visual.type is metric_cards, visual.metrics must have exactly the same number of cards as bullet_points. Each bullet should summarize or label its corresponding card.
 - Use visual.axes for quadrant. Provide exactly two short axis labels when using quadrant.
 - Every slide must include composition:
   - visual_first when the diagram/table/card should dominate
@@ -375,7 +377,9 @@ Evaluate and fix these issues:
 15a. If supporting_text_role is side_notes, highlight_cues.label values must be complete compact NOTES rail labels, ideally 4-10 Chinese characters, with no ellipses or long sentence structure.
 15b. If a side-note label would need visual truncation, rewrite the label shorter instead of relying on the renderer.
 16. comparison_table should use visual.columns and visual.rows when the source has table-like data.
+16a. If visual.type is comparison_table, visual.rows must have exactly the same number of rows as bullet_points, with each row corresponding to one bullet.
 17. metric_cards should use visual.metrics with value, label, and context.
+17a. If visual.type is metric_cards, visual.metrics must have exactly the same number of cards as bullet_points, with each card corresponding to one bullet.
 18. quadrant should use exactly two visual.axes labels.
 19. For plans with 6+ slides, at least half of the slides should use visual.type other than none when the source supports it.
 20. Prefer structured visuals such as comparison_table, process_flow, hierarchy, ecosystem, architecture, timeline, ranking, funnel, quadrant, and metric_cards over plain bullets when the source has relationships, sequences, categories, tradeoffs, or examples.
@@ -423,6 +427,8 @@ Repair the JSON so it satisfies the schema and validation rules.
 Keep all user-facing fields in {output_language}.
 Every slide must include a visual object. If the source does not support a richer visual, use visual.type "none" with empty items and relationships.
 Every slide must include composition. Use visual_first, medium density, and caption when unsure.
+If visual.type is comparison_table, visual.rows must have exactly the same number of rows as bullet_points.
+If visual.type is metric_cards, visual.metrics must have exactly the same number of cards as bullet_points.
 Return only the repaired CoursePlan JSON.
 """
 

@@ -16,6 +16,7 @@ from course_video_generator.layout import (
     RANKING_TOP_IN,
     TITLE_SLIDE_SECONDS,
     content_width_in,
+    effective_highlight_cues,
     highlight_box_for_slide,
     inch_to_px,
 )
@@ -88,6 +89,45 @@ class VideoComposerTests(unittest.TestCase):
         x, _y, width, _height = highlight_box_for_slide(slide, 2)
 
         self.assertLess(x + width, inch_to_px(NOTES_LEFT_IN))
+
+    def test_legacy_table_mismatch_does_not_create_phantom_highlight(self):
+        slide = Slide(
+            slide_number=1,
+            title="Table",
+            layout="comparison",
+            bullet_points=["One", "Two", "Three", "Four"],
+            speaker_script="This speaker script has enough detail for narration.",
+            visual=VisualSpec(
+                type="comparison_table",
+                columns=["Name", "Value"],
+                rows=[["A", "One"], ["B", "Two"], ["C", "Three"]],
+            ),
+        )
+
+        cues = effective_highlight_cues(slide)
+
+        self.assertEqual([cue[0] for cue in cues], [1, 2, 3])
+
+    def test_legacy_metric_mismatch_does_not_create_phantom_highlight(self):
+        slide = Slide(
+            slide_number=1,
+            title="Metrics",
+            layout="metric_cards",
+            bullet_points=["One", "Two", "Three", "Four"],
+            speaker_script="This speaker script has enough detail for narration.",
+            visual=VisualSpec(
+                type="metric_cards",
+                metrics=[
+                    {"value": "1", "label": "One", "context": "First"},
+                    {"value": "2", "label": "Two", "context": "Second"},
+                    {"value": "3", "label": "Three", "context": "Third"},
+                ],
+            ),
+        )
+
+        cues = effective_highlight_cues(slide)
+
+        self.assertEqual([cue[0] for cue in cues], [1, 2, 3])
 
     def test_funnel_slide_does_not_draw_highlight_filters(self):
         slide = Slide(
@@ -189,6 +229,21 @@ class VideoComposerTests(unittest.TestCase):
 
         expected_y = (RANKING_TOP_IN + RANKING_ROW_STEP_IN * 2) * PX_PER_INCH + RANKING_HIGHLIGHT_TOP_OFFSET_PX
         self.assertAlmostEqual(y, expected_y, delta=1)
+
+    def test_ranking_highlight_respects_side_notes_width(self):
+        slide = Slide(
+            slide_number=1,
+            title="Ranking",
+            layout="ranking",
+            bullet_points=["One", "Two", "Three", "Four"],
+            speaker_script="This speaker script has enough detail for narration.",
+            visual=VisualSpec(type="ranking", items=["One", "Two", "Three", "Four"]),
+            composition=CompositionSpec(supporting_text_role="side_notes"),
+        )
+
+        x, _y, width, _height = highlight_box_for_slide(slide, 2)
+
+        self.assertLess(x + width, inch_to_px(NOTES_LEFT_IN))
 
     def test_highlight_clip_uses_expected_timing(self):
         clip = _highlight_clip((10, 20, 120, 60), 1.5, 3.0)

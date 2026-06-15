@@ -64,6 +64,42 @@ class ModelTests(unittest.TestCase):
 
         slide.validate()
 
+    def test_comparison_table_rows_must_match_bullets(self):
+        slide = Slide(
+            slide_number=1,
+            title="Compare paths",
+            layout="comparison",
+            bullet_points=["Path A", "Path B", "Path C"],
+            speaker_script="This speaker script has enough detail for narration.",
+            visual=VisualSpec(
+                type="comparison_table",
+                columns=["Path", "Strength"],
+                rows=[["Path A", "Fast setup"], ["Path B", "More control"]],
+            ),
+        )
+
+        with self.assertRaisesRegex(ValueError, "rows must align"):
+            slide.validate()
+
+    def test_metric_cards_must_match_bullets(self):
+        slide = Slide(
+            slide_number=1,
+            title="Metrics",
+            layout="metric_cards",
+            bullet_points=["One", "Two", "Three"],
+            speaker_script="This speaker script has enough detail for narration.",
+            visual=VisualSpec(
+                type="metric_cards",
+                metrics=[
+                    {"value": "1", "label": "One", "context": "First"},
+                    {"value": "2", "label": "Two", "context": "Second"},
+                ],
+            ),
+        )
+
+        with self.assertRaisesRegex(ValueError, "cards must align"):
+            slide.validate()
+
     def test_course_plan_from_dict_defaults_missing_visual(self):
         plan = CoursePlan.from_dict(
             {
