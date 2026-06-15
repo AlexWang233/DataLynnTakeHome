@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import re
 import shutil
 import subprocess
 from pathlib import Path
@@ -26,6 +27,7 @@ from ..layout import (
     FALLBACK_MAX_NODES,
     FALLBACK_MAX_TABLE_COLUMNS,
     FALLBACK_MAX_TABLE_ROWS,
+    FALLBACK_PROCESS_DETAIL_OFFSET_Y_PX,
     FALLBACK_PROCESS_MARKER_SIZE_PX,
     FALLBACK_QUADRANT_LABEL_PADDING_PX,
     FALLBACK_RANKING_MARKER_TEXT_OFFSET_X_PX,
@@ -42,6 +44,7 @@ from ..layout import (
     FALLBACK_SIDE_NOTES_TITLE_OFFSET_Y_PX,
     FALLBACK_SIDE_NOTES_TOP_PX,
     FALLBACK_SIDE_NOTES_WIDTH_PX,
+    FALLBACK_NODE_TEXT_OFFSET_Y_PX,
     FALLBACK_SMALL_FONT_SIZE,
     FALLBACK_TABLE_AVAILABLE_HEIGHT_PX,
     FALLBACK_TABLE_BODY_MAX_LINES,
@@ -148,7 +151,14 @@ $ppt.Quit()
         )
     except (subprocess.SubprocessError, OSError):
         return []
-    return sorted(output_dir.glob("*.PNG")) + sorted(output_dir.glob("*.png"))
+    return sorted([*output_dir.glob("*.PNG"), *output_dir.glob("*.png")], key=_exported_slide_sort_key)
+
+
+def _exported_slide_sort_key(path: Path) -> tuple[int, str]:
+    match = re.search(r"(\d+)", path.stem)
+    if match:
+        return int(match.group(1)), path.name.lower()
+    return 0, path.name.lower()
 
 
 def _copy_video_images(images: list[Path], output_dir: Path) -> list[Path]:
@@ -389,12 +399,15 @@ def _draw_process(draw: ImageDraw.ImageDraw, slide: Slide, fonts: dict[str, Imag
         if index < len(items):
             draw.rectangle((x + 52, y + 20, x + step_w - 18, y + 24), fill=ACCENT_RGB)
         _draw_wrapped_text(draw, item, (x, y + 70), step_w - 22, fonts["body"], INK_RGB, 2)
+        detail = slide.detail_points[index - 1] if index - 1 < len(slide.detail_points) else ""
+        if detail:
+            _draw_wrapped_text(draw, detail, (x, y + FALLBACK_PROCESS_DETAIL_OFFSET_Y_PX), step_w - 22, fonts["caption"], MUTED_RGB, 2)
     if has_side_notes(slide):
         _draw_side_notes(draw, slide, fonts)
 
 
 def _draw_ranking(draw: ImageDraw.ImageDraw, slide: Slide, fonts: dict[str, ImageFont.FreeTypeFont]) -> None:
-    items = (slide.visual.items or _combined_bullets(slide))[:FALLBACK_MAX_BULLETS]
+    items = (slide.bullet_points or slide.visual.items)[:FALLBACK_MAX_BULLETS]
     left = FALLBACK_TABLE_LEFT_PX
     text_x = inch_to_px(CONTENT_LEFT_IN + RANKING_TEXT_LEFT_OFFSET_IN)
     text_width = inch_to_px(content_width_in(slide) - RANKING_TEXT_WIDTH_OFFSET_IN)
@@ -450,7 +463,7 @@ def _draw_node_map(draw: ImageDraw.ImageDraw, slide: Slide, fonts: dict[str, Ima
         x = inch_to_px(x_in)
         y = inch_to_px(y_in)
         draw.rounded_rectangle((x, y, x + node_w, y + node_h), radius=FALLBACK_CARD_RADIUS_PX, fill=PANEL_RGB, outline=CONNECTOR_RGB)
-        _draw_wrapped_text(draw, item, (x + 12, y + 20), node_w - 24, fonts["caption_bold"], INK_RGB, 1)
+        _draw_wrapped_text(draw, item, (x + 12, y + FALLBACK_NODE_TEXT_OFFSET_Y_PX), node_w - 24, fonts["caption_bold"], INK_RGB, 2)
     if has_side_notes(slide):
         _draw_side_notes(draw, slide, fonts)
 

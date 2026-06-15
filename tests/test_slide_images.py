@@ -6,7 +6,13 @@ from unittest.mock import patch
 from PIL import Image
 
 from course_video_generator.models import CoursePlan, HighlightCue, Slide
-from course_video_generator.video.slide_images import _compact_side_note, _side_note_labels, export_slide_images
+from course_video_generator.video.slide_images import (
+    _compact_side_note,
+    _combined_bullets,
+    _exported_slide_sort_key,
+    _side_note_labels,
+    export_slide_images,
+)
 
 
 class SlideImageExportTests(unittest.TestCase):
@@ -107,6 +113,25 @@ class SlideImageExportTests(unittest.TestCase):
                 paths = export_slide_images(tmp_path / "deck.pptx", plan, tmp_path / "images")
 
             self.assertEqual([path.name for path in paths], ["title-slide.png", "slide-001.png"])
+
+    def test_powerpoint_export_slide_sort_uses_numeric_order(self):
+        paths = [Path("Slide1.PNG"), Path("Slide10.PNG"), Path("Slide11.PNG"), Path("Slide2.PNG")]
+
+        ordered = sorted(paths, key=_exported_slide_sort_key)
+
+        self.assertEqual([path.name for path in ordered], ["Slide1.PNG", "Slide2.PNG", "Slide10.PNG", "Slide11.PNG"])
+
+    def test_combined_bullets_preserves_detail_points_for_visual_fallbacks(self):
+        slide = Slide(
+            slide_number=1,
+            title="Ranking",
+            layout="ranking",
+            bullet_points=["Tier one", "Tier two"],
+            detail_points=["Revenue drivers", "Business support"],
+            speaker_script="This speaker script has enough detail for narration.",
+        )
+
+        self.assertEqual(_combined_bullets(slide), ["Tier one: Revenue drivers", "Tier two: Business support"])
 
 
 if __name__ == "__main__":

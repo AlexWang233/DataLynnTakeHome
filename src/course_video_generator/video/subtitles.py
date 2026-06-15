@@ -8,6 +8,10 @@ from ..models import AudioAsset, Slide
 
 
 SUBTITLE_MAX_CHARS = 28
+SUBTITLE_LOOKAHEAD_PHRASES = 2
+SUBTITLE_MAX_LINES = 3
+SUBTITLE_MIN_TIMING_WEIGHT = 1.0
+SUBTITLE_PUNCTUATION_TIMING_WEIGHT = 0.2
 
 
 def write_srt(
@@ -37,13 +41,14 @@ def write_srt(
         chunks = _split_subtitle_text(slide.speaker_script)
         slide_start = current
         for window_start, window_end, window_chunks in _subtitle_windows(slide, audio.duration_seconds, chunks):
-            chunk_duration = (window_end - window_start) / max(1, len(window_chunks))
+            chunk_durations = _chunk_durations(window_end - window_start, window_chunks)
             current = slide_start + window_start
-            for chunk in window_chunks:
+            for chunk_index, (chunk, chunk_duration) in enumerate(zip(window_chunks, chunk_durations)):
                 start = current
                 end = min(slide_start + window_end, current + chunk_duration)
+                text = _subtitle_display_text(window_chunks, chunk_index)
                 blocks.append(
-                    f"{block_index}\n{_format_srt_time(start)} --> {_format_srt_time(end)}\n{chunk}\n"
+                    f"{block_index}\n{_format_srt_time(start)} --> {_format_srt_time(end)}\n{text}\n"
                 )
                 block_index += 1
                 current = end
@@ -70,7 +75,22 @@ def _highlight_cue_windows(slide: Slide, duration_seconds: float) -> list[tuple[
         start = max(0.0, min(duration_seconds, start_ratio * duration_seconds))
         end = max(start + 0.1, min(duration_seconds, end_ratio * duration_seconds))
         windows.append((start, end))
-    return windows or [(0.0, duration_seconds)]
+    return _cover_full_duration(windows, duration_seconds)
+
+
+def _cover_full_duration(windows: list[tuple[float, float]], duration_seconds: float) -> list[tuple[float, float]]:
+    if not windows:
+        return [(0.0, duration_seconds)]
+    covered = []
+    current_start = 0.0
+    for _start, end in sorted(windows):
+        covered_end = max(current_start + 0.1, min(duration_seconds, end))
+        covered.append((current_start, covered_end))
+        current_start = covered_end
+    if covered:
+        start, _end = covered[-1]
+        covered[-1] = (start, duration_seconds)
+    return [(start, end) for start, end in covered if end > start]
 
 
 def _partition_chunks(chunks: list[str], group_count: int) -> list[list[str]]:
@@ -88,6 +108,37 @@ def _partition_chunks(chunks: list[str], group_count: int) -> list[list[str]]:
     return groups
 
 
+def _chunk_durations(total_seconds: float, chunks: list[str]) -> list[float]:
+    if not chunks:
+        return []
+    if total_seconds <= 0:
+        return [0.0 for _chunk in chunks]
+    weights = [_subtitle_timing_weight(chunk) for chunk in chunks]
+    total_weight = sum(weights) or float(len(chunks))
+    durations = [total_seconds * weight / total_weight for weight in weights]
+    adjusted: list[float] = []
+    elapsed = 0.0
+    for index, duration in enumerate(durations):
+        if index == len(durations) - 1:
+            adjusted.append(max(0.0, total_seconds - elapsed))
+        else:
+            adjusted.append(duration)
+            elapsed += duration
+    return adjusted
+
+
+def _subtitle_timing_weight(text: str) -> float:
+    weight = 0.0
+    for char in text:
+        if char.isspace():
+            continue
+        if re.match(r"[\W_]", char, flags=re.UNICODE):
+            weight += SUBTITLE_PUNCTUATION_TIMING_WEIGHT
+        else:
+            weight += 1.0
+    return max(SUBTITLE_MIN_TIMING_WEIGHT, weight)
+
+
 def _split_subtitle_text(text: str, max_chars: int = SUBTITLE_MAX_CHARS) -> list[str]:
     cleaned = " ".join(text.split())
     if not cleaned:
@@ -97,6 +148,27 @@ def _split_subtitle_text(text: str, max_chars: int = SUBTITLE_MAX_CHARS) -> list
     for sentence in sentences or [cleaned]:
         chunks.extend(_split_sentence_into_phrases(sentence, max_chars))
     return chunks or [cleaned]
+
+
+def _subtitle_display_text(
+    chunks: list[str],
+    index: int,
+    lookahead_phrases: int = SUBTITLE_LOOKAHEAD_PHRASES,
+    max_lines: int = SUBTITLE_MAX_LINES,
+) -> str:
+    current = chunks[index]
+    candidates = chunks[index : index + max(1, lookahead_phrases)]
+    text = "\n".join(candidates)
+    if _subtitle_line_count(text) <= max_lines:
+        return text
+    return current
+
+
+def _subtitle_line_count(text: str, max_chars: int = SUBTITLE_MAX_CHARS) -> int:
+    lines = 0
+    for line in text.splitlines() or [""]:
+        lines += max(1, (len(line) + max_chars - 1) // max_chars)
+    return lines
 
 
 def _split_sentence_into_phrases(sentence: str, max_chars: int) -> list[str]:

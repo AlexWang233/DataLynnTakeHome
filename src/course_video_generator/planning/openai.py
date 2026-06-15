@@ -312,6 +312,8 @@ Planning rules:
   - metric_cards for key numbers, facts, principles, or compact evidence cards
   - illustration for metaphorical or example-led slides that need a visual scene
 - Populate visual.items with the labels, steps, nodes, cards, rows, or quadrant names the PPTX renderer should draw.
+- For hierarchy, ecosystem, and architecture visuals, visual.items are node labels. Keep each node label compact: ideally 4-10 Chinese characters or 1-3 English words, never a full sentence.
+- If a node label needs more explanation, keep the node label short and put the explanation in speaker_script instead.
 - Use visual.relationships for axes, connectors, pairings, or flow relationships when helpful; otherwise return an empty array.
 - Use visual.columns and visual.rows for comparison_table when there are clear categories, roles, features, pros/cons, examples, or table-like data.
 - Hard requirement: if visual.type is comparison_table, visual.rows must have exactly the same number of rows as bullet_points. Each bullet should summarize or label its corresponding table row.
@@ -373,6 +375,7 @@ Evaluate and fix these issues:
 12. detail_points must be empty or align one-to-one with bullet_points.
 13. Do not use empty-string detail_points; either provide useful details or an empty array.
 14. Every slide must include visual.type plus useful visual.items when the visual is not none.
+14a. For hierarchy, ecosystem, and architecture visuals, visual.items must be compact node labels, ideally 4-10 Chinese characters or 1-3 English words. Do not put full sentences in node labels.
 15. Every slide must include composition with emphasis, density, and supporting_text_role.
 15a. If supporting_text_role is side_notes, highlight_cues.label values must be complete compact NOTES rail labels, ideally 4-10 Chinese characters, with no ellipses or long sentence structure.
 15b. If a side-note label would need visual truncation, rewrite the label shorter instead of relying on the renderer.

@@ -112,6 +112,14 @@ This backlog tracks progress toward the take-home MVP.
 | Done | Set Chinese MiniMax default voice | Real TTS defaults now use `Chinese (Mandarin)_Reliable_Executive` instead of the mock-only `zh-CN-course` label. |
 | Done | Make `.env` overrides explicit | Local `.env` values now refresh stale process environment values by default; tests cover override behavior. |
 | Done | Normalize MP4 segment audio | FFmpeg segment composition now forces stereo AAC and maps audio explicitly during subtitle burn-in so final MP4 audio plays consistently. |
+| Done | Stretch subtitle timing to full slide audio | Subtitle windows now cover the complete probed audio duration even when highlight cue ratios stop early. |
+| Done | Add subtitle phrase lookahead | Burned subtitles now show the current phrase plus the next phrase when it fits, while enforcing a three-line cap. |
+| Done | Weight subtitle phrase timing | Phrase-level subtitle windows now allocate time by phrase length instead of equal chunk duration, reducing early rollover on longer voiceover phrases. |
+| Done | Fix PowerPoint slide image ordering | PowerPoint exports are now sorted by numeric slide number, and video composition defensively orders title/content PNGs before applying highlights. |
+| Done | Preserve process details in visual layouts | Process visuals render short detail text under each step; ranking visuals stay compact and do not repeat detail text. |
+| Done | Prevent node label cutoffs | Node-map labels now have two-line rendering room, smaller PPTX text, and stricter OpenAI prompt guidance for compact node names. |
+| Done | Tune table/process/ranking highlights | Table overlays now cover wrapped row text, process overlays are shorter and left-shifted, and ranking overlays extend farther right within the content lane. |
+| Done | Move table highlight borders outside rows | Comparison-table highlight boxes now add top/bottom padding so orange borders do not cut through wrapped table text. |
 | Done | Share visual lane geometry for highlights | Process, metric-card, funnel, and quadrant visuals now use shared content-lane geometry so side-note slides do not overlap notes and highlight boxes align with rendered content. |
 | Done | Enforce visual/bullet highlight alignment | Comparison-table rows and metric cards must now match bullet count; legacy mismatches skip phantom highlight targets instead of drawing over empty slide areas. |
 | Done | Fix ranking highlight width | Ranking overlays now use the side-note-aware content lane instead of a fixed full-slide width. |

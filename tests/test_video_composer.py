@@ -14,6 +14,10 @@ from course_video_generator.layout import (
     RANKING_HIGHLIGHT_TOP_OFFSET_PX,
     RANKING_ROW_STEP_IN,
     RANKING_TOP_IN,
+    TABLE_HIGHLIGHT_BOTTOM_PAD_PX,
+    TABLE_HIGHLIGHT_INSET_PX,
+    TABLE_HIGHLIGHT_TOP_PAD_PX,
+    TABLE_TOP_IN,
     TITLE_SLIDE_SECONDS,
     content_width_in,
     effective_highlight_cues,
@@ -21,9 +25,11 @@ from course_video_generator.layout import (
     inch_to_px,
 )
 from course_video_generator.video.composer import (
+    _ass_text,
     _build_title_clip,
     _highlight_draw_filters,
     _highlight_clip,
+    _ordered_slide_images,
     _read_srt_entries,
     _segment_command,
     _subtitle_font_path,
@@ -50,7 +56,8 @@ class VideoComposerTests(unittest.TestCase):
         self.assertGreater(x, 250)
         self.assertGreater(y, 220)
         self.assertGreater(width, 200)
-        self.assertGreaterEqual(height, 90)
+        self.assertLess(height, 90)
+        self.assertGreaterEqual(height, 75)
 
     def test_process_highlight_respects_side_notes_content_lane(self):
         slide = Slide(
@@ -66,9 +73,11 @@ class VideoComposerTests(unittest.TestCase):
         x, _y, width, _height = highlight_box_for_slide(slide, 3)
 
         content_right = inch_to_px(CONTENT_LEFT_IN + content_width_in(slide))
-        self.assertGreaterEqual(x, inch_to_px(CONTENT_LEFT_IN))
+        step_left = inch_to_px(CONTENT_LEFT_IN + (content_width_in(slide) / 4) * 2)
+        self.assertLess(x, step_left)
         self.assertLessEqual(x + width, content_right)
         self.assertLess(x + width, inch_to_px(NOTES_LEFT_IN))
+        self.assertLess(_height, 92)
 
     def test_metric_card_highlight_respects_side_notes_content_lane(self):
         slide = Slide(
@@ -174,7 +183,30 @@ class VideoComposerTests(unittest.TestCase):
 
         x, _y, width, _height = highlight_box_for_slide(slide, 1)
 
+        self.assertLess(x, inch_to_px(CONTENT_LEFT_IN))
         self.assertLess(x + width, 920)
+
+    def test_table_highlight_sits_outside_wrapped_row_text(self):
+        slide = Slide(
+            slide_number=1,
+            title="Table",
+            layout="comparison",
+            bullet_points=["One", "Two", "Three"],
+            speaker_script="This speaker script has enough detail for narration.",
+            visual=VisualSpec(
+                type="comparison_table",
+                columns=["Company", "Revenue", "Function"],
+                rows=[["A", "Ads", "Targeting"], ["B", "Ads", "Search"], ["C", "Cloud", "Infra"]],
+            ),
+            composition=CompositionSpec(supporting_text_role="side_notes"),
+        )
+
+        x, y, _width, height = highlight_box_for_slide(slide, 1)
+        row_height = height - TABLE_HIGHLIGHT_TOP_PAD_PX - TABLE_HIGHLIGHT_BOTTOM_PAD_PX
+
+        self.assertEqual(x, inch_to_px(CONTENT_LEFT_IN) - TABLE_HIGHLIGHT_INSET_PX)
+        self.assertEqual(y, inch_to_px(TABLE_TOP_IN) + row_height - TABLE_HIGHLIGHT_TOP_PAD_PX)
+        self.assertGreater(height, row_height)
 
     def test_node_map_highlight_uses_center_when_items_do_not_match_bullets(self):
         slide = Slide(
@@ -244,6 +276,7 @@ class VideoComposerTests(unittest.TestCase):
 
         x, _y, width, _height = highlight_box_for_slide(slide, 2)
 
+        self.assertGreater(x + width, inch_to_px(NOTES_LEFT_IN) - 130)
         self.assertLess(x + width, inch_to_px(NOTES_LEFT_IN))
 
     def test_highlight_clip_uses_expected_timing(self):
@@ -274,6 +307,30 @@ class VideoComposerTests(unittest.TestCase):
         self.assertIn("-ac", command)
         self.assertEqual(command[command.index("-ac") + 1], "2")
 
+    def test_ordered_slide_images_places_title_before_content_slides(self):
+        slides = [
+            Slide(
+                slide_number=1,
+                title="One",
+                layout="title_and_bullets",
+                bullet_points=["Point"],
+                speaker_script="This speaker script has enough detail for narration.",
+            ),
+            Slide(
+                slide_number=2,
+                title="Two",
+                layout="title_and_bullets",
+                bullet_points=["Point"],
+                speaker_script="This speaker script has enough detail for narration.",
+            ),
+        ]
+        course_plan = type("CoursePlanStub", (), {"slides": slides})()
+        paths = [Path("slide-001.png"), Path("slide-002.png"), Path("title-slide.png")]
+
+        ordered = _ordered_slide_images(course_plan, sorted(paths))
+
+        self.assertEqual(ordered, [Path("title-slide.png"), Path("slide-001.png"), Path("slide-002.png")])
+
     def test_title_clip_uses_fixed_silent_intro_duration(self):
         with tempfile.TemporaryDirectory() as temp_dir:
             image_path = Path(temp_dir) / "title.png"
@@ -301,16 +358,19 @@ class VideoComposerTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as temp_dir:
             subtitle_path = Path(temp_dir) / "final.srt"
             subtitle_path.write_text(
-                "1\n00:00:00,000 --> 00:00:02,500\n第一段字幕\n\n"
-                "2\n00:00:02,500 --> 00:00:06,000\n第二段字幕\n",
+                "1\n00:00:00,000 --> 00:00:02,500\n当前短语\n下一短语\n\n"
+                "2\n00:00:02,500 --> 00:00:06,000\n后续短语\n结尾短语\n",
                 encoding="utf-8",
             )
 
             entries = _read_srt_entries(subtitle_path)
             overlaps = _subtitle_overlaps(entries, slide_offset=2.0, slide_duration=3.0)
 
-        self.assertEqual(entries[0], (0.0, 2.5, "第一段字幕"))
-        self.assertEqual(overlaps, [(0.0, 0.5, "第一段字幕"), (0.5, 3.0, "第二段字幕")])
+        self.assertEqual(entries[0], (0.0, 2.5, "当前短语\n下一短语"))
+        self.assertEqual(overlaps, [(0.0, 0.5, "当前短语\n下一短语"), (0.5, 3.0, "后续短语\n结尾短语")])
+
+    def test_ass_text_preserves_subtitle_line_breaks(self):
+        self.assertEqual(_ass_text("当前短语\n下一短语"), r"当前短语\N下一短语")
 
     def test_validate_slide_image_rejects_empty_file(self):
         with tempfile.TemporaryDirectory() as temp_dir:

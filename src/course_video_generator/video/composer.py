@@ -71,6 +71,7 @@ def compose_final_video(
     subtitle_path: Path | None = None,
     burn_subtitles: bool = True,
 ) -> Path:
+    slide_images = _ordered_slide_images(course_plan, slide_images)
     has_title_image = len(slide_images) == len(course_plan.slides) + 1
     if len(audio_assets) != len(course_plan.slides) or len(slide_images) not in {
         len(course_plan.slides),
@@ -91,6 +92,18 @@ def compose_final_video(
         final_path=final_path,
         subtitle_path=subtitle_path if burn_subtitles else None,
     )
+
+
+def _ordered_slide_images(course_plan: CoursePlan, slide_images: list[Path]) -> list[Path]:
+    expected_content_names = {f"slide-{slide.slide_number:03d}.png" for slide in course_plan.slides}
+    images_by_name = {path.name.lower(): path for path in slide_images}
+    content_images = [images_by_name.get(name) for name in sorted(expected_content_names)]
+    if all(content_images):
+        title_image = images_by_name.get("title-slide.png")
+        ordered = [*([title_image] if title_image else []), *content_images]
+        if len(ordered) == len(slide_images):
+            return ordered
+    return slide_images
 
 
 def _compose_with_ffmpeg(
@@ -537,7 +550,7 @@ def _read_srt_entries(path: Path | None) -> list[tuple[float, float, str]]:
         if len(lines) < 3 or "-->" not in lines[1]:
             continue
         start_text, end_text = [part.strip() for part in lines[1].split("-->", 1)]
-        entries.append((_parse_srt_timestamp(start_text), _parse_srt_timestamp(end_text), " ".join(lines[2:])))
+        entries.append((_parse_srt_timestamp(start_text), _parse_srt_timestamp(end_text), "\n".join(lines[2:])))
     return entries
 
 

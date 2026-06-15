@@ -407,3 +407,113 @@ Consequences:
 - Segment encoding now passes `-ac 2`, so title and content segments share stereo AAC parameters.
 - The final subtitle pass maps `0:v:0` and `0:a:0` explicitly.
 - The existing `outputs/openai-minimax/video/final.mp4` was recomposed from already-generated MP3s without making new MiniMax API calls.
+
+## 2026-06-14: Make subtitles cover full slide audio
+
+Decision:
+Subtitle timing may use highlight cue boundaries for pacing, but the derived subtitle windows must cover the full probed slide audio duration.
+
+Reasoning:
+LLM highlight cues can end before `1.0`, for example `0.9` or `0.6`, because they are meant for visual emphasis rather than transcript coverage. Using those cue windows directly caused subtitles to finish before the MiniMax voiceover.
+
+Consequences:
+- Subtitle windows now fill gaps and extend the final cue window to the end of the slide audio.
+- Highlight overlay timing remains unchanged.
+- `outputs/openai-minimax/subtitles/final.srt` and `video/final.mp4` were regenerated from existing MP3s without calling OpenAI or MiniMax.
+
+## 2026-06-14: Show subtitle phrase lookahead
+
+Decision:
+Each subtitle cue displays the current phrase plus the next phrase when doing so fits within the subtitle box.
+
+Reasoning:
+Without word-level alignment, phrase-level subtitle timing will never be exact. Showing a small lookahead buffer makes the captions feel less late or early while preserving readability.
+
+Consequences:
+- Subtitle display text can include two lines: current phrase and next phrase.
+- If the combined text would wrap beyond three lines, the cue falls back to the current phrase only.
+- The video compositor preserves SRT line breaks so burned subtitles render current and next phrases on separate lines.
+- SRT and MP4 output for `outputs/openai-minimax` were regenerated from existing MP3s.
+
+## 2026-06-14: Sort exported slide images numerically
+
+Decision:
+PowerPoint-exported PNGs must be sorted by their numeric slide number before copying to `slide-001.png`, and the video composer should defensively order `title-slide.png` before numbered content images.
+
+Reasoning:
+PowerPoint exports files such as `Slide1.PNG`, `Slide2.PNG`, and `Slide10.PNG`. Plain lexicographic sorting places `Slide10.PNG` before `Slide2.PNG`, which caused copied slide images to be mislabeled. Once mislabeled, highlight overlays appeared wrong across nearly every slide because cues were applied to the wrong slide image.
+
+Consequences:
+- The PowerPoint export path now uses a numeric slide sort key.
+- `compose_final_video()` normalizes image order by filename before pairing slides and audio.
+- `outputs/openai-minimax/slide_images` and `video/final.mp4` were regenerated from the existing PPTX and MP3 assets without calling OpenAI or MiniMax.
+
+## 2026-06-14: Preserve process detail text without bloating ranking slides
+
+Decision:
+Process-flow layouts should render bullet/detail pairs because the detail text clarifies each step. Ranking layouts should stay compact and render only the ranking labels/bullets.
+
+Reasoning:
+Visual metadata is useful for layout structure, but different layouts have different density needs. Process slides benefit from a short explanation under each step. Ranking slides become redundant when every row repeats both a ranking label and its detail text.
+
+Consequences:
+- PPTX ranking layouts render compact ranking rows only.
+- Fallback process images render detail text under each step.
+- Fallback ranking images render compact ranking rows only.
+- Table highlight boxes use a small vertical inset so row overlays sit closer to the content center.
+- The existing `outputs/openai-minimax` PPTX, slide images, and MP4 were regenerated from the existing plan and audio.
+
+## 2026-06-14: Prevent node-map label cutoffs
+
+Decision:
+Node-map labels should have two-line rendering room and future LLM-generated node labels should be compact.
+
+Reasoning:
+Node-map visuals can receive labels such as platform names or paired technologies. A one-line text box can clip these labels even when the node itself has enough visual space.
+
+Consequences:
+- PPTX node labels use a slightly smaller font and taller text box.
+- Fallback node labels can wrap to two lines.
+- OpenAI planning prompts now require compact node labels for hierarchy, ecosystem, and architecture visuals.
+- The existing `outputs/openai-minimax` PPTX, slide images, and MP4 were regenerated from the existing plan and audio.
+
+## 2026-06-14: Tune highlight boxes by layout type
+
+Decision:
+Table, process-flow, and ranking highlight boxes should each use layout-specific padding rather than a single full-region box.
+
+Reasoning:
+Table rows can include wrapped text, so the highlight must reach the row bottom while keeping the left border outside the first-cell text. Process-flow highlights read better when they frame the main step label and avoid the detail text. Ranking rows need a wider right edge to cover long first-line text while still respecting the side-notes rail.
+
+Consequences:
+- Table highlights now have a small top inset, extend to the row bottom, and move the left/right borders outside the table text.
+- Process highlights are shorter and shifted left within each process cell.
+- Ranking highlights extend farther right inside the content lane.
+- `outputs/openai-minimax/video/final.mp4` was recomposed from existing slide images and audio.
+
+## 2026-06-14: Weight subtitle timing by phrase length
+
+Decision:
+Phrase-level subtitle cues should divide each slide timing window by phrase length rather than giving every phrase the same duration.
+
+Reasoning:
+MiniMax returns slide-level audio, not word-level alignment. Equal subtitle chunk durations make long phrases roll forward too early while the voiceover is still speaking them. Length-weighted timing is still approximate, but it better matches natural Mandarin narration without requiring another external alignment service.
+
+Consequences:
+- Subtitles still show the current phrase plus the next phrase when the combined text fits.
+- Longer phrases now remain on screen longer, reducing premature subtitle rollover.
+- Future quality improvements should prefer provider timestamps or forced alignment if exact word/phrase synchronization becomes required.
+- `outputs/openai-minimax/subtitles/final.srt` and `video/final.mp4` were regenerated from existing MP3s without calling OpenAI or MiniMax.
+
+## 2026-06-14: Keep table highlight borders outside row text
+
+Decision:
+Comparison-table highlight boxes should extend slightly above and below the active data row instead of drawing the orange border inside the row.
+
+Reasoning:
+Wrapped table text can sit close to the bottom of a row. Drawing the highlight border inside the row can cut through the second line of text, especially in dense comparison tables.
+
+Consequences:
+- Table highlights add layout-specific top and bottom padding.
+- The highlight fill still covers the active row, but the border sits outside the readable text area.
+- The existing `outputs/openai-minimax/video/final.mp4` was recomposed from existing slide images and audio.

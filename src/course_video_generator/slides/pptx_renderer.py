@@ -528,7 +528,7 @@ def _add_ranking_layout(slide, slide_model: Slide) -> None:
     left = CONTENT_LEFT
     top = RANKING_TOP_IN
     text_width = _content_width(slide_model) - 1.0
-    for index, bullet in enumerate(_visual_items(slide_model, max_items=4, combine_details=True), start=1):
+    for index, bullet in enumerate(_ranking_items(slide_model, max_items=4), start=1):
         y = top + (index - 1) * RANKING_ROW_STEP_IN
         marker = slide.shapes.add_shape(
             MSO_SHAPE.OVAL,
@@ -661,7 +661,7 @@ def _add_node_map_layout(slide, slide_model: Slide) -> None:
             y + NODE_TEXT_TOP_OFFSET_IN,
             NODE_WIDTH_IN - NODE_TEXT_WIDTH_OFFSET_IN,
             NODE_TEXT_HEIGHT_IN,
-            13,
+            PPT_FONT_SIZE_SMALL,
             INK,
             bold=index == 0,
         )
@@ -775,14 +775,20 @@ def _split_comparison_item(item: str) -> tuple[str, str]:
 
 
 def _visual_items(slide_model: Slide, max_items: int, combine_details: bool = False) -> list[str]:
-    if slide_model.visual.items:
-        return slide_model.visual.items[:max_items]
     if combine_details:
         return [
             _combine_bullet_and_detail(slide_model, index, bullet)
             for index, bullet in enumerate(slide_model.bullet_points[:max_items], start=1)
         ]
+    if slide_model.visual.items:
+        return slide_model.visual.items[:max_items]
     return slide_model.bullet_points[:max_items]
+
+
+def _ranking_items(slide_model: Slide, max_items: int) -> list[str]:
+    if slide_model.bullet_points:
+        return slide_model.bullet_points[:max_items]
+    return _visual_items(slide_model, max_items=max_items)
 
 
 def _visual_title(slide_model: Slide, fallback: str) -> str:

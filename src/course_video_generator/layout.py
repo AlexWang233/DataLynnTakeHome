@@ -114,14 +114,16 @@ TABLE_MIN_ROW_HEIGHT_IN = 0.72
 TABLE_MAX_ROW_HEIGHT_IN = 1.22
 TABLE_AVAILABLE_HEIGHT_WITH_NOTES_IN = 3.75
 TABLE_AVAILABLE_HEIGHT_FULL_IN = 4.45
-TABLE_HIGHLIGHT_INSET_PX = 0
+TABLE_HIGHLIGHT_INSET_PX = 8
+TABLE_HIGHLIGHT_TOP_PAD_PX = 2
+TABLE_HIGHLIGHT_BOTTOM_PAD_PX = 10
 TABLE_FIRST_COLUMN_MAX_IN = 2.2
 TABLE_FIRST_COLUMN_WIDTH_RATIO = 0.28
 RANKING_TOP_IN = 2.35
 RANKING_MARKER_SIZE_IN = 0.52
 RANKING_ROW_STEP_IN = 0.98
 RANKING_HIGHLIGHT_LEFT_IN = 0.85
-RANKING_HIGHLIGHT_RIGHT_MARGIN_IN = 0.55
+RANKING_HIGHLIGHT_RIGHT_MARGIN_IN = 0.1
 RANKING_HIGHLIGHT_HEIGHT_PX = 62
 RANKING_HIGHLIGHT_TOP_OFFSET_PX = -5
 RANKING_TEXT_LEFT_OFFSET_IN = 0.8
@@ -130,6 +132,10 @@ RANKING_TEXT_WIDTH_OFFSET_IN = 1.0
 RANKING_TEXT_HEIGHT_IN = 0.72
 PROCESS_TOP_IN = 2.5
 PROCESS_MARKER_SIZE_IN = 0.54
+PROCESS_HIGHLIGHT_LEFT_INSET_PX = 12
+PROCESS_HIGHLIGHT_RIGHT_INSET_PX = 18
+PROCESS_HIGHLIGHT_TOP_OFFSET_IN = 0.64
+PROCESS_HIGHLIGHT_HEIGHT_IN = 1.0
 METRIC_CARD_TOP_IN = 2.35
 METRIC_CARD_LEFT_IN = 0.95
 METRIC_CARD_WIDTH_IN = 6.1
@@ -153,9 +159,9 @@ NODE_RADIUS_Y_WITH_NOTES_IN = 2.0
 NODE_MIN_COUNT = 1
 NODE_MAX_COUNT = 8
 NODE_TEXT_LEFT_OFFSET_IN = 0.18
-NODE_TEXT_TOP_OFFSET_IN = 0.18
+NODE_TEXT_TOP_OFFSET_IN = 0.14
 NODE_TEXT_WIDTH_OFFSET_IN = 0.4
-NODE_TEXT_HEIGHT_IN = 0.38
+NODE_TEXT_HEIGHT_IN = 0.58
 
 FUNNEL_LEFT_IN = 2.05
 FUNNEL_TOP_IN = 2.35
@@ -256,6 +262,7 @@ FALLBACK_CARD_HEIGHT_PX = 110
 FALLBACK_CARD_RADIUS_PX = 8
 FALLBACK_CARD_ROW_STEP_PX = 145
 FALLBACK_PROCESS_MARKER_SIZE_PX = 42
+FALLBACK_PROCESS_DETAIL_OFFSET_Y_PX = 128
 FALLBACK_FUNNEL_LABEL_OFFSET_Y_PX = 13
 FALLBACK_QUADRANT_LABEL_PADDING_PX = 14
 FALLBACK_RANKING_MARKER_TEXT_OFFSET_X_PX = 10
@@ -273,6 +280,7 @@ FALLBACK_SIDE_NOTES_ITEM_STEP_PX = 92
 FALLBACK_SIDE_NOTES_TEXT_WIDTH_PX = 168
 FALLBACK_SIDE_NOTES_MAX_LINES = 2
 FALLBACK_NODE_RADIUS_PX = 8
+FALLBACK_NODE_TEXT_OFFSET_Y_PX = 16
 FALLBACK_MAX_BULLETS = 4
 FALLBACK_MAX_TABLE_COLUMNS = 4
 FALLBACK_MAX_TABLE_ROWS = 5
@@ -417,10 +425,10 @@ def highlight_box_for_slide(slide: "Slide", index: int) -> tuple[int, int, int, 
         count = max(1, min(4, len(slide.visual.items or slide.bullet_points)))
         x, y, width, height = process_step_geometry_in(slide, index, count)
         return (
-            inch_to_px(x),
-            inch_to_px(y + 0.55),
-            max(120, inch_to_px(width) - 18),
-            inch_to_px(height - 0.55),
+            inch_to_px(x) - PROCESS_HIGHLIGHT_LEFT_INSET_PX,
+            inch_to_px(y + PROCESS_HIGHLIGHT_TOP_OFFSET_IN),
+            max(120, inch_to_px(width) - PROCESS_HIGHLIGHT_RIGHT_INSET_PX + PROCESS_HIGHLIGHT_LEFT_INSET_PX),
+            inch_to_px(PROCESS_HIGHLIGHT_HEIGHT_IN),
         )
     if visual_type == "comparison_table" and slide.visual.rows:
         width = inch_to_px(content_width_in(slide))
@@ -429,11 +437,12 @@ def highlight_box_for_slide(slide: "Slide", index: int) -> tuple[int, int, int, 
         row_height = inch_to_px(
             min(TABLE_MAX_ROW_HEIGHT_IN, max(TABLE_MIN_ROW_HEIGHT_IN, available_height / max(1, row_count + 1)))
         )
+        row_top = inch_to_px(TABLE_TOP_IN) + index * row_height
         return (
-            inch_to_px(CONTENT_LEFT_IN) + TABLE_HIGHLIGHT_INSET_PX,
-            inch_to_px(TABLE_TOP_IN) + index * row_height + TABLE_HIGHLIGHT_INSET_PX,
-            width - TABLE_HIGHLIGHT_INSET_PX * 2,
-            row_height - TABLE_HIGHLIGHT_INSET_PX * 2,
+            inch_to_px(CONTENT_LEFT_IN) - TABLE_HIGHLIGHT_INSET_PX,
+            row_top - TABLE_HIGHLIGHT_TOP_PAD_PX,
+            width + TABLE_HIGHLIGHT_INSET_PX * 2,
+            row_height + TABLE_HIGHLIGHT_TOP_PAD_PX + TABLE_HIGHLIGHT_BOTTOM_PAD_PX,
         )
     if visual_type == "metric_cards":
         x, y, width, height = metric_card_geometry_in(slide, index)
