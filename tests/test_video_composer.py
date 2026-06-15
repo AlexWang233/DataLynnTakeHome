@@ -8,15 +8,20 @@ from course_video_generator.models import AudioAsset, CompositionSpec, Slide, Vi
 from course_video_generator.layout import (
     BULLET_HIGHLIGHT_FIRST_CENTER_IN,
     BULLET_HIGHLIGHT_ROW_STEP_IN,
+    CONTENT_LEFT_IN,
+    NOTES_LEFT_IN,
     PX_PER_INCH,
     RANKING_HIGHLIGHT_TOP_OFFSET_PX,
     RANKING_ROW_STEP_IN,
     RANKING_TOP_IN,
     TITLE_SLIDE_SECONDS,
+    content_width_in,
     highlight_box_for_slide,
+    inch_to_px,
 )
 from course_video_generator.video.composer import (
     _build_title_clip,
+    _highlight_draw_filters,
     _highlight_clip,
     _read_srt_entries,
     _subtitle_font_path,
@@ -44,6 +49,57 @@ class VideoComposerTests(unittest.TestCase):
         self.assertGreater(y, 220)
         self.assertGreater(width, 200)
         self.assertGreaterEqual(height, 90)
+
+    def test_process_highlight_respects_side_notes_content_lane(self):
+        slide = Slide(
+            slide_number=1,
+            title="Process",
+            layout="process_steps",
+            bullet_points=["One", "Two", "Three", "Four"],
+            speaker_script="This speaker script has enough detail for narration.",
+            visual=VisualSpec(type="process_flow", items=["One", "Two", "Three", "Four"]),
+            composition=CompositionSpec(supporting_text_role="side_notes"),
+        )
+
+        x, _y, width, _height = highlight_box_for_slide(slide, 3)
+
+        content_right = inch_to_px(CONTENT_LEFT_IN + content_width_in(slide))
+        self.assertGreaterEqual(x, inch_to_px(CONTENT_LEFT_IN))
+        self.assertLessEqual(x + width, content_right)
+        self.assertLess(x + width, inch_to_px(NOTES_LEFT_IN))
+
+    def test_metric_card_highlight_respects_side_notes_content_lane(self):
+        slide = Slide(
+            slide_number=1,
+            title="Metrics",
+            layout="metric_cards",
+            bullet_points=["One", "Two"],
+            speaker_script="This speaker script has enough detail for narration.",
+            visual=VisualSpec(
+                type="metric_cards",
+                metrics=[
+                    {"value": "01", "label": "One", "context": "First card"},
+                    {"value": "02", "label": "Two", "context": "Second card"},
+                ],
+            ),
+            composition=CompositionSpec(supporting_text_role="side_notes"),
+        )
+
+        x, _y, width, _height = highlight_box_for_slide(slide, 2)
+
+        self.assertLess(x + width, inch_to_px(NOTES_LEFT_IN))
+
+    def test_funnel_slide_does_not_draw_highlight_filters(self):
+        slide = Slide(
+            slide_number=1,
+            title="Funnel",
+            layout="funnel",
+            bullet_points=["One", "Two"],
+            speaker_script="This speaker script has enough detail for narration.",
+            visual=VisualSpec(type="funnel", items=["One", "Two"]),
+        )
+
+        self.assertEqual(_highlight_draw_filters(slide, 5.0), [])
 
     def test_bullet_highlight_rows_stay_centered_for_later_bullets(self):
         slide = Slide(

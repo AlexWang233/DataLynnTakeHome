@@ -134,8 +134,9 @@ METRIC_CARD_TOP_IN = 2.35
 METRIC_CARD_LEFT_IN = 0.95
 METRIC_CARD_WIDTH_IN = 6.1
 METRIC_CARD_HEIGHT_IN = 1.45
-METRIC_CARD_COLUMN_STEP_IN = 6.55
+METRIC_CARD_COLUMN_GAP_IN = 0.45
 METRIC_CARD_ROW_STEP_IN = 1.75
+METRIC_CARD_HIGHLIGHT_INSET_PX = 8
 
 NODE_CENTER_X_IN = 7.35
 NODE_CENTER_Y_IN = 4.55
@@ -159,6 +160,7 @@ NODE_TEXT_HEIGHT_IN = 0.38
 FUNNEL_LEFT_IN = 2.05
 FUNNEL_TOP_IN = 2.35
 FUNNEL_MAX_WIDTH_IN = 10.8
+FUNNEL_HORIZONTAL_MARGIN_IN = 0.6
 FUNNEL_WIDTH_STEP_IN = 1.35
 FUNNEL_ROW_STEP_IN = 0.76
 FUNNEL_LAYER_HEIGHT_IN = 0.58
@@ -167,6 +169,7 @@ QUADRANT_LEFT_IN = 1.4
 QUADRANT_TOP_IN = 2.35
 QUADRANT_WIDTH_IN = 11.9
 QUADRANT_HEIGHT_IN = 4.35
+QUADRANT_HORIZONTAL_MARGIN_IN = 0.9
 
 NOTES_TOP_IN = 2.35
 NOTES_HEIGHT_IN = 4.55
@@ -251,9 +254,10 @@ FALLBACK_TABLE_AVAILABLE_HEIGHT_PX = 310
 FALLBACK_CARD_WIDTH_PX = 480
 FALLBACK_CARD_HEIGHT_PX = 110
 FALLBACK_CARD_RADIUS_PX = 8
-FALLBACK_CARD_COLUMN_STEP_PX = 520
 FALLBACK_CARD_ROW_STEP_PX = 145
 FALLBACK_PROCESS_MARKER_SIZE_PX = 42
+FALLBACK_FUNNEL_LABEL_OFFSET_Y_PX = 13
+FALLBACK_QUADRANT_LABEL_PADDING_PX = 14
 FALLBACK_RANKING_MARKER_TEXT_OFFSET_X_PX = 10
 FALLBACK_RANKING_MARKER_TEXT_OFFSET_Y_PX = 8
 FALLBACK_RANKING_TEXT_Y_OFFSET_PX = -2
@@ -301,6 +305,49 @@ def has_side_notes(slide: "Slide") -> bool:
 
 def content_width_in(slide: "Slide") -> float:
     return CONTENT_WITH_NOTES_WIDTH_IN if has_side_notes(slide) else CONTENT_FULL_WIDTH_IN
+
+
+def process_step_geometry_in(slide: "Slide", index: int, count: int) -> tuple[float, float, float, float]:
+    count = max(1, count)
+    width = max(0.1, content_width_in(slide) - 0.1)
+    step_width = width / count
+    return (
+        CONTENT_LEFT_IN + (index - 1) * step_width,
+        PROCESS_TOP_IN,
+        step_width,
+        1.7,
+    )
+
+
+def metric_card_geometry_in(slide: "Slide", index: int) -> tuple[float, float, float, float]:
+    content_width = content_width_in(slide)
+    card_width = min(METRIC_CARD_WIDTH_IN, (content_width - METRIC_CARD_COLUMN_GAP_IN) / 2)
+    row, col = divmod(index - 1, 2)
+    return (
+        METRIC_CARD_LEFT_IN + col * (card_width + METRIC_CARD_COLUMN_GAP_IN),
+        METRIC_CARD_TOP_IN + row * METRIC_CARD_ROW_STEP_IN,
+        card_width,
+        METRIC_CARD_HEIGHT_IN,
+    )
+
+
+def funnel_layer_geometry_in(slide: "Slide", index: int, count: int) -> tuple[float, float, float, float]:
+    available_width = max(1.0, content_width_in(slide) - FUNNEL_HORIZONTAL_MARGIN_IN)
+    max_width = min(FUNNEL_MAX_WIDTH_IN, available_width)
+    width_step = min(FUNNEL_WIDTH_STEP_IN, max_width / max(1, count) * 0.5)
+    width = max(1.0, max_width - (index - 1) * width_step)
+    left = CONTENT_LEFT_IN + (content_width_in(slide) - max_width) / 2 + (max_width - width) / 2
+    top = FUNNEL_TOP_IN + (index - 1) * FUNNEL_ROW_STEP_IN
+    return left, top, width, FUNNEL_LAYER_HEIGHT_IN
+
+
+def quadrant_geometry_in(slide: "Slide") -> tuple[float, float, float, float]:
+    width = max(1.0, content_width_in(slide) - QUADRANT_HORIZONTAL_MARGIN_IN)
+    return CONTENT_LEFT_IN + QUADRANT_HORIZONTAL_MARGIN_IN / 2, QUADRANT_TOP_IN, width, QUADRANT_HEIGHT_IN
+
+
+def should_draw_highlight_overlay(slide: "Slide") -> bool:
+    return slide.visual.type != "funnel" and slide.layout != "funnel"
 
 
 def effective_highlight_cues(slide: "Slide") -> list[tuple[int, float, float]]:
@@ -351,13 +398,12 @@ def highlight_box_for_slide(slide: "Slide", index: int) -> tuple[int, int, int, 
     visual_type = slide.visual.type
     if visual_type in {"process_flow", "timeline"}:
         count = max(1, min(4, len(slide.visual.items or slide.bullet_points)))
-        total_width = 1000 if has_side_notes(slide) else inch_to_px(CONTENT_FULL_WIDTH_IN)
-        step_width = total_width // count
+        x, y, width, height = process_step_geometry_in(slide, index, count)
         return (
-            inch_to_px(0.82) + (index - 1) * step_width,
-            inch_to_px(PROCESS_TOP_IN + 0.55),
-            max(120, step_width - 18),
-            inch_to_px(1.15),
+            inch_to_px(x),
+            inch_to_px(y + 0.55),
+            max(120, inch_to_px(width) - 18),
+            inch_to_px(height - 0.55),
         )
     if visual_type == "comparison_table" and slide.visual.rows:
         width = inch_to_px(content_width_in(slide))
@@ -373,8 +419,14 @@ def highlight_box_for_slide(slide: "Slide", index: int) -> tuple[int, int, int, 
             row_height - TABLE_HIGHLIGHT_INSET_PX * 2,
         )
     if visual_type == "metric_cards":
-        row, col = divmod(index - 1, 2)
-        return inch_to_px(0.85) + col * 520, inch_to_px(METRIC_CARD_TOP_IN) + row * 145 + 4, 490, 116
+        x, y, width, height = metric_card_geometry_in(slide, index)
+        inset = METRIC_CARD_HIGHLIGHT_INSET_PX
+        return (
+            inch_to_px(x) - inset,
+            inch_to_px(y) - inset,
+            inch_to_px(width) + inset * 2,
+            inch_to_px(height) + inset * 2,
+        )
     if visual_type == "ranking":
         y = inch_to_px(RANKING_TOP_IN + (index - 1) * RANKING_ROW_STEP_IN) + RANKING_HIGHLIGHT_TOP_OFFSET_PX
         return inch_to_px(RANKING_HIGHLIGHT_LEFT_IN), y, RANKING_HIGHLIGHT_WIDTH_PX, RANKING_HIGHLIGHT_HEIGHT_PX

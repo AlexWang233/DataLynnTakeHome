@@ -40,12 +40,6 @@ from ..layout import (
     CONTENT_FULL_WIDTH_IN,
     CONTENT_LEFT_IN,
     CONTENT_WITH_NOTES_WIDTH_IN,
-    FUNNEL_LAYER_HEIGHT_IN,
-    FUNNEL_LEFT_IN,
-    FUNNEL_MAX_WIDTH_IN,
-    FUNNEL_ROW_STEP_IN,
-    FUNNEL_TOP_IN,
-    FUNNEL_WIDTH_STEP_IN,
     GRID_LINE_RGB,
     HEADER_HEIGHT_IN,
     HEADER_LEFT_IN,
@@ -53,13 +47,7 @@ from ..layout import (
     HEADER_WIDTH_IN,
     HIGHLIGHT_RGB,
     INK_RGB,
-    METRIC_CARD_COLUMN_STEP_IN,
     METRIC_CARD_FEATURED_RGB,
-    METRIC_CARD_HEIGHT_IN,
-    METRIC_CARD_LEFT_IN,
-    METRIC_CARD_ROW_STEP_IN,
-    METRIC_CARD_TOP_IN,
-    METRIC_CARD_WIDTH_IN,
     MUTED_RGB,
     NODE_CENTER_HEIGHT_IN,
     NODE_CENTER_WIDTH_IN,
@@ -101,10 +89,6 @@ from ..layout import (
     PPT_TABLE_COMPACT_TEXT_THRESHOLD,
     PROCESS_MARKER_SIZE_IN,
     PROCESS_TOP_IN,
-    QUADRANT_HEIGHT_IN,
-    QUADRANT_LEFT_IN,
-    QUADRANT_TOP_IN,
-    QUADRANT_WIDTH_IN,
     RANKING_MARKER_SIZE_IN,
     RANKING_ROW_STEP_IN,
     RANKING_TEXT_HEIGHT_IN,
@@ -159,9 +143,12 @@ from ..layout import (
     TITLE_MAX_OBJECTIVES,
     WHITE_RGB,
     content_width_in,
+    funnel_layer_geometry_in,
     has_side_notes,
+    metric_card_geometry_in,
     node_center_in,
     node_positions_in,
+    quadrant_geometry_in,
 )
 from ..models import CoursePlan, Slide
 
@@ -605,16 +592,9 @@ def _add_summary_layout(slide, slide_model: Slide) -> None:
 def _add_metric_cards_layout(slide, slide_model: Slide) -> None:
     metrics = slide_model.visual.metrics[:4]
     items = _visual_items(slide_model, max_items=4, combine_details=True)
-    left = METRIC_CARD_LEFT_IN
-    top = METRIC_CARD_TOP_IN
-    card_width = METRIC_CARD_WIDTH_IN
-    card_height = METRIC_CARD_HEIGHT_IN
     card_count = len(metrics) if metrics else len(items)
     for index in range(1, card_count + 1):
-        row = (index - 1) // 2
-        col = (index - 1) % 2
-        x = left + col * METRIC_CARD_COLUMN_STEP_IN
-        y = top + row * METRIC_CARD_ROW_STEP_IN
+        x, y, card_width, card_height = metric_card_geometry_in(slide_model, index)
         card = slide.shapes.add_shape(MSO_SHAPE.RECTANGLE, Inches(x), Inches(y), Inches(card_width), Inches(card_height))
         card.fill.solid()
         card.fill.fore_color.rgb = PANEL if index != 1 else RGBColor(*METRIC_CARD_FEATURED_RGB)
@@ -692,13 +672,9 @@ def _add_node_map_layout(slide, slide_model: Slide) -> None:
 
 def _add_funnel_layout(slide, slide_model: Slide) -> None:
     items = _visual_items(slide_model, max_items=5)
-    left = FUNNEL_LEFT_IN
-    top = FUNNEL_TOP_IN
     for index, item in enumerate(items, start=1):
-        width = FUNNEL_MAX_WIDTH_IN - (index - 1) * FUNNEL_WIDTH_STEP_IN
-        x = left + (FUNNEL_MAX_WIDTH_IN - width) / 2
-        y = top + (index - 1) * FUNNEL_ROW_STEP_IN
-        layer = slide.shapes.add_shape(MSO_SHAPE.RECTANGLE, Inches(x), Inches(y), Inches(width), Inches(FUNNEL_LAYER_HEIGHT_IN))
+        x, y, width, height = funnel_layer_geometry_in(slide_model, index, len(items))
+        layer = slide.shapes.add_shape(MSO_SHAPE.RECTANGLE, Inches(x), Inches(y), Inches(width), Inches(height))
         layer.fill.solid()
         layer.fill.fore_color.rgb = HIGHLIGHT if index == 1 else (ACCENT if index % 2 else PANEL)
         layer.line.fill.background()
@@ -708,10 +684,7 @@ def _add_funnel_layout(slide, slide_model: Slide) -> None:
 
 def _add_quadrant_layout(slide, slide_model: Slide) -> None:
     items = _visual_items(slide_model, max_items=4, combine_details=True)
-    x0 = QUADRANT_LEFT_IN
-    y0 = QUADRANT_TOP_IN
-    width = QUADRANT_WIDTH_IN
-    height = QUADRANT_HEIGHT_IN
+    x0, y0, width, height = quadrant_geometry_in(slide_model)
     frame = slide.shapes.add_shape(MSO_SHAPE.RECTANGLE, Inches(x0), Inches(y0), Inches(width), Inches(height))
     frame.fill.background()
     frame.line.color.rgb = RGBColor(*CONNECTOR_RGB)

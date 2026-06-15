@@ -20,6 +20,7 @@ class MiniMaxTtsProvider:
         api_base: str,
         audio_format: str = "mp3",
         sample_rate: int = 32000,
+        max_text_chars: int = 5000,
     ) -> None:
         if not api_key:
             raise ValueError("MINIMAX_API_KEY is required when COURSE_VIDEO_TTS_PROVIDER=minimax")
@@ -33,11 +34,19 @@ class MiniMaxTtsProvider:
         self.api_base = api_base.rstrip("/")
         self.audio_format = audio_format
         self.sample_rate = sample_rate
+        self.max_text_chars = max_text_chars
 
     def generate(self, slide: Slide) -> AudioAsset:
+        text = slide.speaker_script.strip()
+        if len(text) > self.max_text_chars:
+            raise ValueError(
+                f"Slide {slide.slide_number} speaker_script is {len(text)} characters, "
+                f"exceeding the MiniMax per-slide limit of {self.max_text_chars}. "
+                "Shorten this slide narration or split the slide before calling TTS."
+            )
         payload = {
             "model": self.model,
-            "text": slide.speaker_script,
+            "text": text,
             "stream": False,
             "voice_setting": {
                 "voice_id": self.voice,
@@ -69,7 +78,9 @@ class MiniMaxTtsProvider:
                     "provider": "minimax",
                     "voice": self.voice,
                     "model": self.model,
-                    "duration_seconds_estimate": estimate_duration_seconds(slide.speaker_script),
+                    "text_characters": len(text),
+                    "max_text_characters": self.max_text_chars,
+                    "duration_seconds_estimate": estimate_duration_seconds(text),
                     "trace_id": response.get("trace_id"),
                     "base_resp": response.get("base_resp"),
                 },
@@ -82,7 +93,7 @@ class MiniMaxTtsProvider:
         return AudioAsset(
             slide_number=slide.slide_number,
             path=path,
-            duration_seconds=estimate_duration_seconds(slide.speaker_script),
+            duration_seconds=estimate_duration_seconds(text),
             provider="minimax",
             voice=self.voice,
         )

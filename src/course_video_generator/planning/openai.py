@@ -7,6 +7,10 @@ from typing import Any
 from ..models import CoursePlan
 
 
+MIN_CHINESE_SPEAKER_SCRIPT_CHARS = 260
+TARGET_CHINESE_SPEAKER_SCRIPT_MAX_CHARS = 420
+
+
 COURSE_PLAN_SCHEMA: dict[str, Any] = {
     "title": "CoursePlan",
     "description": "A structured slide plan for an instructional course video.",
@@ -177,7 +181,7 @@ COURSE_PLAN_SCHEMA: dict[str, Any] = {
                     },
                     "speaker_script": {
                         "type": "string",
-                        "description": "Natural narration script for this slide, suitable for TTS.",
+                        "description": "Natural narration script for this slide, suitable for per-slide TTS. It should be detailed enough for teaching, not just a reading of the visible slide text.",
                     },
                     "highlight_cues": {
                         "type": "array",
@@ -225,6 +229,30 @@ COURSE_PLAN_SCHEMA: dict[str, Any] = {
 }
 
 
+NARRATION_SCRIPT_SCHEMA: dict[str, Any] = {
+    "title": "NarrationExpansion",
+    "description": "Expanded per-slide speaker scripts keyed by slide number.",
+    "type": "object",
+    "properties": {
+        "slides": {
+            "type": "array",
+            "items": {
+                "type": "object",
+                "properties": {
+                    "slide_number": {"type": "integer"},
+                    "speaker_script": {
+                        "type": "string",
+                        "description": "Expanded speaker script for this slide only.",
+                    },
+                },
+                "required": ["slide_number", "speaker_script"],
+            },
+        },
+    },
+    "required": ["slides"],
+}
+
+
 SYSTEM_PROMPT = """You are a senior instructional designer and course video producer.
 
 Your job is to transform any course script or instructional source material into a high-quality PPT-style course video plan.
@@ -249,10 +277,13 @@ Planning rules:
 - A title should still make sense as a standalone sentence or strong teaching point after the slide is removed from the deck.
 - Each slide needs 2-4 concise bullet points. Each bullet should be under 32 Chinese characters or 14 English words.
 - Do not copy full source sentences into bullets. Rewrite, compress, and structure.
-- Speaker scripts should be 140-240 Chinese characters when {output_language} is Chinese, with natural pauses and a teaching tone.
+- Hard requirement: speaker scripts must be 260-420 Chinese characters when {output_language} is Chinese, with natural pauses and a teaching tone.
+- Speaker scripts should usually contain 4-6 short spoken sentences per slide.
+- Speaker scripts should be long enough to teach the slide for roughly 45-90 seconds, but still concise enough for one per-slide TTS request.
 - Speaker scripts must be grounded in the full source material, not only in the slide bullets.
-- For every speaker_script, include at least one concrete source-specific detail, example, named entity, contrast, workflow step, or implication that may not fit on the slide.
+- For every speaker_script, include at least two concrete source-specific details, examples, named entities, contrasts, workflow steps, or implications that may not fit on the slide.
 - Speaker scripts must explain and connect the bullets rather than simply reading them.
+- Speaker scripts should explicitly bridge from the visual structure to the narration, for example by walking through a table row, diagram node, ranking tier, or process step.
 - Do not invent facts beyond the source; when adding detail, draw it from the provided source material.
 - Choose a teaching structure appropriate to the source, such as concepts, definitions, steps, examples, comparisons, practice points, misconceptions, or summaries.
 - If source tables, lists, formulas, procedures, examples, or comparisons appear, convert them into suitable teaching slides rather than copying the raw structure blindly.
@@ -329,7 +360,7 @@ Evaluate and fix these issues:
    They must not be bare topic labels such as "Overview", "Introduction", "Department", "Process", or "Summary" unless expanded into a claim.
 3. Bullet points must be short enough for PowerPoint.
 4. Speaker scripts must be natural {output_language} narration for TTS.
-   They should be grounded in the full source material, include concrete source-specific examples/details, and be richer than the visible slide bullets.
+   They should usually be 260-420 Chinese characters, contain 4-6 short spoken sentences, be grounded in the full source material, include at least two concrete source-specific examples/details, and be richer than the visible slide bullets.
 5. Do not copy long source paragraphs into bullets or narration.
 6. Tables, lists, procedures, formulas, examples, and comparisons must become appropriate teaching slides.
 7. Highlight cues must target existing bullet ids only.
@@ -350,8 +381,33 @@ Evaluate and fix these issues:
 20. Prefer structured visuals such as comparison_table, process_flow, hierarchy, ecosystem, architecture, timeline, ranking, funnel, quadrant, and metric_cards over plain bullets when the source has relationships, sequences, categories, tradeoffs, or examples.
 21. Avoid three consecutive slides with the same visual.type or composition.emphasis.
 22. For plans with 6+ slides, keep at least three slides in non-bullet layouts when the source supports it.
+23. Speaker scripts must not be terse summaries. Expand each script enough for a presenter to teach the slide naturally while staying suitable for one per-slide TTS request.
+24. If any Chinese speaker_script is under 260 Chinese characters, expand it before returning.
 
 Return the fully revised CoursePlan JSON, not critique prose.
+"""
+
+
+NARRATION_EXPANSION_PROMPT = """Expand underdeveloped speaker scripts from this CoursePlan JSON.
+
+Source material:
+{script_text}
+
+Narration issue:
+{narration_error}
+
+CoursePlan JSON:
+{course_plan_json}
+
+Rules:
+1. Return only slide_number and expanded speaker_script for each slide.
+2. Do not rewrite titles, bullets, visuals, composition, highlight cues, or any other course-plan fields.
+3. For {output_language} Chinese narration, each speaker_script must be 260-420 Chinese characters and usually 4-6 short spoken sentences.
+4. Each script must teach the slide, connect the visual structure to the narration, and include at least two concrete details/examples/contrasts from the source.
+5. Do not invent facts beyond the source.
+6. Keep each script suitable for a single per-slide TTS request.
+
+Return the NarrationExpansion JSON only.
 """
 
 
@@ -421,9 +477,25 @@ class OpenAiCoursePlanner:
             except Exception as error:
                 self._revision_error = f"{type(error).__name__}: {error}"
 
+        narration_error = _narration_quality_error(plan_data, self.output_language)
+        if narration_error:
+            narration_data = self._invoke_structured_prompt(
+                NARRATION_EXPANSION_PROMPT,
+                {
+                    "script_text": script_text,
+                    "course_plan_json": json.dumps(plan_data, ensure_ascii=False, indent=2),
+                    "output_language": self.output_language,
+                    "narration_error": narration_error,
+                },
+                schema=NARRATION_SCRIPT_SCHEMA,
+            )
+            plan_data = _merge_expanded_speaker_scripts(plan_data, narration_data)
+            self._write_plan_artifact("narration_course_plan.json", plan_data)
+
         try:
             plan = CoursePlan.from_dict(plan_data)
-            self._write_report(final_stage="revised" if self.enable_revision and self._revision_error is None else "draft")
+            final_stage = "narration" if narration_error else ("revised" if self.enable_revision and self._revision_error is None else "draft")
+            self._write_report(final_stage=final_stage)
             return plan
         except ValueError as error:
             try:
@@ -444,7 +516,12 @@ class OpenAiCoursePlanner:
                 self._write_report(final_stage="failed", validation_error=str(error))
                 raise
 
-    def _invoke_structured_prompt(self, user_prompt: str, variables: dict[str, Any]) -> dict[str, Any]:
+    def _invoke_structured_prompt(
+        self,
+        user_prompt: str,
+        variables: dict[str, Any],
+        schema: dict[str, Any] = COURSE_PLAN_SCHEMA,
+    ) -> dict[str, Any]:
         try:
             from langchain_core.prompts import ChatPromptTemplate
             from langchain_openai import ChatOpenAI
@@ -467,7 +544,7 @@ class OpenAiCoursePlanner:
             timeout=self.request_timeout,
             max_retries=1,
         )
-        structured_llm = llm.with_structured_output(COURSE_PLAN_SCHEMA)
+        structured_llm = llm.with_structured_output(schema)
         chain = prompt | structured_llm
         result = chain.invoke(variables)
         if not isinstance(result, dict):
@@ -501,3 +578,36 @@ class OpenAiCoursePlanner:
             json.dumps(report, ensure_ascii=False, indent=2),
             encoding="utf-8",
         )
+
+
+def _narration_quality_error(plan_data: dict[str, Any], output_language: str) -> str | None:
+    if not output_language.lower().startswith("zh"):
+        return None
+    short_slides = []
+    for slide in plan_data.get("slides", []):
+        script = str(slide.get("speaker_script", ""))
+        chinese_chars = sum(1 for char in script if "\u4e00" <= char <= "\u9fff")
+        if chinese_chars < MIN_CHINESE_SPEAKER_SCRIPT_CHARS:
+            short_slides.append(
+                f"slide {slide.get('slide_number')}: {chinese_chars} Chinese chars "
+                f"(target {MIN_CHINESE_SPEAKER_SCRIPT_CHARS}-{TARGET_CHINESE_SPEAKER_SCRIPT_MAX_CHARS})"
+            )
+    if not short_slides:
+        return None
+    return "Speaker scripts are too short: " + "; ".join(short_slides)
+
+
+def _merge_expanded_speaker_scripts(plan_data: dict[str, Any], narration_data: dict[str, Any]) -> dict[str, Any]:
+    scripts_by_slide = {
+        int(item["slide_number"]): str(item["speaker_script"])
+        for item in narration_data.get("slides", [])
+        if isinstance(item, dict) and "slide_number" in item and "speaker_script" in item
+    }
+    if not scripts_by_slide:
+        raise ValueError("Narration expansion did not return any speaker scripts")
+    merged = json.loads(json.dumps(plan_data, ensure_ascii=False))
+    for slide in merged.get("slides", []):
+        slide_number = int(slide.get("slide_number", 0))
+        if slide_number in scripts_by_slide:
+            slide["speaker_script"] = scripts_by_slide[slide_number]
+    return merged

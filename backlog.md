@@ -105,6 +105,9 @@ This backlog tracks progress toward the take-home MVP.
 | Done | Align ranking and side-note video layouts | Ranking slides now render with ranking geometry in fallback images; side notes use compact cue labels instead of clipped prose. |
 | Done | Tighten side-note planning contract | OpenAI prompts now require compact NOTES rail cue labels; renderers avoid visible ellipsis artifacts for legacy plans. |
 | Done | Strengthen source-grounded narration prompt | OpenAI planning now asks for richer speaker scripts grounded in source-specific examples/details, not only slide bullets. |
+| Done | Guard MiniMax per-slide TTS length | MiniMax generation is explicitly per slide and rejects overlong slide narration before making a provider call. |
+| Done | Add OpenAI narration expansion pass | OpenAI planning now performs a targeted speaker-script expansion pass when Chinese narration is too terse. |
+| Done | Share visual lane geometry for highlights | Process, metric-card, funnel, and quadrant visuals now use shared content-lane geometry so side-note slides do not overlap notes and highlight boxes align with rendered content. |
 
 ## Milestone 6: Demo Readiness
 
@@ -120,4 +123,4 @@ This backlog tracks progress toward the take-home MVP.
 
 ## Current Next Step
 
-Run a full OpenAI + MiniMax `--stage all` pass to generate and review the final MP4.
+Run a full OpenAI + MiniMax `--stage all` pass to generate and review the final MP4 after the latest OpenAI + mock TTS layout check.

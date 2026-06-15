@@ -301,3 +301,16 @@ Consequences:
 - Each audio asset gets a `.duration.json` sidecar with estimated, probed, and final timing.
 - `final.srt` remains inspectable, while `video/final.mp4` burns subtitles by default.
 - Highlight overlays now choose regions based on visual type for tables, process flows, metric cards, rankings, node maps, and bullet fallback layouts.
+
+## 2026-06-14: Share geometry between slide visuals and video highlights
+
+Decision:
+Centralize content-lane geometry for process steps, metric cards, funnels, and quadrants in `layout.py`, and use those helpers from PPTX rendering, fallback image rendering, and highlight placement.
+
+Reasoning:
+Side-note slides reduce the usable slide width. When each renderer computed visual bounds independently, notes could cover cards or highlight boxes could drift away from the visual they were meant to emphasize.
+
+Consequences:
+- Metric cards, process flows, funnels, and quadrants now reserve the right notes rail consistently.
+- Highlight boxes for process steps and metric cards use the same geometry as rendered visuals.
+- Funnel slides keep subtitle timing but suppress highlight overlays for now, since funnel highlight regions need a more deliberate design pass.

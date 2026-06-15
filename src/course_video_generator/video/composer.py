@@ -43,6 +43,7 @@ from ..layout import (
     VIDEO_WIDTH_PX,
     effective_highlight_cues,
     highlight_box_for_slide,
+    should_draw_highlight_overlay,
 )
 from ..models import AudioAsset, CoursePlan, Slide
 
@@ -241,6 +242,8 @@ def _segment_command(
 
 
 def _highlight_draw_filters(slide: Slide, duration: float) -> list[str]:
+    if not should_draw_highlight_overlay(slide):
+        return []
     filters = []
     fill_alpha = round(HIGHLIGHT_FILL_ALPHA / 255, 3)
     outline_alpha = round(HIGHLIGHT_OUTLINE_ALPHA / 255, 3)
@@ -402,10 +405,11 @@ def _build_slide_clip(
     duration = max(MIN_MEDIA_DURATION_SECONDS, audio_asset.duration_seconds)
     base = ImageClip(str(image_path)).resized((VIDEO_WIDTH_PX, VIDEO_HEIGHT_PX)).with_duration(duration)
     layers = [base]
-    for index, start_ratio, end_ratio in effective_highlight_cues(slide):
-        start = max(0.0, min(duration, start_ratio * duration))
-        end = max(start + MIN_TIMED_CUE_SECONDS, min(duration, end_ratio * duration))
-        layers.append(_highlight_clip(highlight_box_for_slide(slide, index), start, end))
+    if should_draw_highlight_overlay(slide):
+        for index, start_ratio, end_ratio in effective_highlight_cues(slide):
+            start = max(0.0, min(duration, start_ratio * duration))
+            end = max(start + MIN_TIMED_CUE_SECONDS, min(duration, end_ratio * duration))
+            layers.append(_highlight_clip(highlight_box_for_slide(slide, index), start, end))
 
     for start, end, text in _subtitle_overlaps(subtitle_entries, slide_offset, duration):
         layers.append(_subtitle_clip(text, start, end))

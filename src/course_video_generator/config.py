@@ -31,10 +31,11 @@ class Settings:
     openai_timeout_seconds: int = 120
     minimax_api_key: str = ""
     minimax_group_id: str = ""
-    minimax_model: str = "speech-02-hd"
+    minimax_model: str = "speech-2.8-hd"
     minimax_api_base: str = "https://api.minimax.chat"
     minimax_audio_format: str = "mp3"
     minimax_sample_rate: int = 32000
+    minimax_max_text_chars: int = 5000
 
     @classmethod
     def from_environment(cls) -> "Settings":
@@ -50,10 +51,11 @@ class Settings:
             openai_timeout_seconds=int(os.getenv("OPENAI_TIMEOUT_SECONDS", "120")),
             minimax_api_key=os.getenv("MINIMAX_API_KEY", ""),
             minimax_group_id=os.getenv("MINIMAX_GROUP_ID", ""),
-            minimax_model=os.getenv("MINIMAX_MODEL", "speech-02-hd"),
+            minimax_model=os.getenv("MINIMAX_MODEL", "speech-2.8-hd"),
             minimax_api_base=os.getenv("MINIMAX_API_BASE", "https://api.minimax.chat").rstrip("/"),
             minimax_audio_format=os.getenv("MINIMAX_AUDIO_FORMAT", "mp3"),
             minimax_sample_rate=int(os.getenv("MINIMAX_SAMPLE_RATE", "32000")),
+            minimax_max_text_chars=int(os.getenv("MINIMAX_MAX_TEXT_CHARS", "5000")),
         )
 
 

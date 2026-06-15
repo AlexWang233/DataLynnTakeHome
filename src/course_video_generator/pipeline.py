@@ -177,5 +177,6 @@ def _build_tts_provider(provider: str, settings: Settings, audio_dir: Path):
             api_base=settings.minimax_api_base,
             audio_format=settings.minimax_audio_format,
             sample_rate=settings.minimax_sample_rate,
+            max_text_chars=settings.minimax_max_text_chars,
         )
     raise ValueError(f"Unsupported TTS provider: {provider}")

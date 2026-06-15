@@ -15,12 +15,11 @@ from ..layout import (
     FALLBACK_BODY_FONT_SIZE,
     FALLBACK_CAPTION_BOLD_FONT_SIZE,
     FALLBACK_CAPTION_FONT_SIZE,
-    FALLBACK_CARD_COLUMN_STEP_PX,
     FALLBACK_CARD_HEIGHT_PX,
     FALLBACK_CARD_RADIUS_PX,
-    FALLBACK_CARD_ROW_STEP_PX,
     FALLBACK_CARD_WIDTH_PX,
     FALLBACK_CONTENT_WIDTH_PX,
+    FALLBACK_FUNNEL_LABEL_OFFSET_Y_PX,
     FALLBACK_LEFT_PX,
     FALLBACK_MAX_BULLETS,
     FALLBACK_MAX_METRICS,
@@ -28,6 +27,7 @@ from ..layout import (
     FALLBACK_MAX_TABLE_COLUMNS,
     FALLBACK_MAX_TABLE_ROWS,
     FALLBACK_PROCESS_MARKER_SIZE_PX,
+    FALLBACK_QUADRANT_LABEL_PADDING_PX,
     FALLBACK_RANKING_MARKER_TEXT_OFFSET_X_PX,
     FALLBACK_RANKING_MARKER_TEXT_OFFSET_Y_PX,
     FALLBACK_RANKING_TEXT_MAX_LINES,
@@ -99,10 +99,13 @@ from ..layout import (
     WHITE_RGB,
     CONTENT_LEFT_IN,
     content_width_in,
+    funnel_layer_geometry_in,
     has_side_notes,
     inch_to_px,
+    metric_card_geometry_in,
     node_center_in,
     node_positions_in,
+    quadrant_geometry_in,
 )
 from ..models import CoursePlan, Slide
 
@@ -204,6 +207,10 @@ def _draw_visual(draw: ImageDraw.ImageDraw, slide: Slide, fonts: dict[str, Image
         _draw_metric_cards(draw, slide, fonts)
     elif visual_type in {"process_flow", "timeline"}:
         _draw_process(draw, slide, fonts)
+    elif visual_type == "funnel":
+        _draw_funnel(draw, slide, fonts)
+    elif visual_type == "quadrant":
+        _draw_quadrant(draw, slide, fonts)
     elif visual_type == "ranking":
         _draw_ranking(draw, slide, fonts)
     elif visual_type in {"hierarchy", "ecosystem", "architecture"}:
@@ -348,18 +355,24 @@ def _column_lefts(start_x: int, widths: list[int]) -> list[int]:
 def _draw_metric_cards(draw: ImageDraw.ImageDraw, slide: Slide, fonts: dict[str, ImageFont.FreeTypeFont]) -> None:
     metrics = slide.visual.metrics[:FALLBACK_MAX_METRICS]
     items = metrics or [{"value": f"{i:02d}", "label": item, "context": ""} for i, item in enumerate(slide.visual.items[:FALLBACK_MAX_METRICS], start=1)]
-    for index, metric in enumerate(items):
-        row, col = divmod(index, 2)
-        x, y = FALLBACK_TABLE_LEFT_PX + col * FALLBACK_CARD_COLUMN_STEP_PX, 200 + row * FALLBACK_CARD_ROW_STEP_PX
+    for index, metric in enumerate(items, start=1):
+        x_in, y_in, width_in, height_in = metric_card_geometry_in(slide, index)
+        x, y = inch_to_px(x_in), inch_to_px(y_in)
+        card_width = inch_to_px(width_in)
+        card_height = inch_to_px(height_in)
         draw.rounded_rectangle(
-            (x, y, x + FALLBACK_CARD_WIDTH_PX, y + FALLBACK_CARD_HEIGHT_PX),
+            (x, y, x + card_width, y + card_height),
             radius=FALLBACK_CARD_RADIUS_PX,
             fill=PANEL_RGB,
             outline=GRID_LINE_RGB,
         )
         draw.text((x + 22, y + 22), metric.get("value", ""), fill=HIGHLIGHT_RGB, font=fonts["body_bold"])
-        _draw_wrapped_text(draw, metric.get("label", ""), (x + 150, y + 20), 300, fonts["caption_bold"], INK_RGB, 1)
-        _draw_wrapped_text(draw, metric.get("context", ""), (x + 150, y + 56), 300, fonts["caption"], MUTED_RGB, 1)
+        text_x = x + min(150, max(86, card_width // 3))
+        text_width = max(120, card_width - (text_x - x) - 24)
+        _draw_wrapped_text(draw, metric.get("label", ""), (text_x, y + 20), text_width, fonts["caption_bold"], INK_RGB, 1)
+        _draw_wrapped_text(draw, metric.get("context", ""), (text_x, y + 56), text_width, fonts["caption"], MUTED_RGB, 1)
+    if has_side_notes(slide):
+        _draw_side_notes(draw, slide, fonts)
 
 
 def _draw_process(draw: ImageDraw.ImageDraw, slide: Slide, fonts: dict[str, ImageFont.FreeTypeFont]) -> None:
@@ -438,6 +451,55 @@ def _draw_node_map(draw: ImageDraw.ImageDraw, slide: Slide, fonts: dict[str, Ima
         y = inch_to_px(y_in)
         draw.rounded_rectangle((x, y, x + node_w, y + node_h), radius=FALLBACK_CARD_RADIUS_PX, fill=PANEL_RGB, outline=CONNECTOR_RGB)
         _draw_wrapped_text(draw, item, (x + 12, y + 20), node_w - 24, fonts["caption_bold"], INK_RGB, 1)
+    if has_side_notes(slide):
+        _draw_side_notes(draw, slide, fonts)
+
+
+def _draw_funnel(draw: ImageDraw.ImageDraw, slide: Slide, fonts: dict[str, ImageFont.FreeTypeFont]) -> None:
+    items = (slide.visual.items or slide.bullet_points)[:FALLBACK_MAX_BULLETS + 1]
+    for index, item in enumerate(items, start=1):
+        x_in, y_in, width_in, height_in = funnel_layer_geometry_in(slide, index, len(items))
+        x, y = inch_to_px(x_in), inch_to_px(y_in)
+        width, height = inch_to_px(width_in), inch_to_px(height_in)
+        fill = HIGHLIGHT_RGB if index == 1 else (ACCENT_RGB if index % 2 else PANEL_RGB)
+        text_fill = WHITE_RGB if index in {1, 3, 5} else INK_RGB
+        draw.rounded_rectangle((x, y, x + width, y + height), radius=FALLBACK_CARD_RADIUS_PX, fill=fill)
+        _draw_wrapped_text(
+            draw,
+            item,
+            (x + 20, y + FALLBACK_FUNNEL_LABEL_OFFSET_Y_PX),
+            width - 40,
+            fonts["caption_bold"],
+            text_fill,
+            1,
+        )
+    if has_side_notes(slide):
+        _draw_side_notes(draw, slide, fonts)
+
+
+def _draw_quadrant(draw: ImageDraw.ImageDraw, slide: Slide, fonts: dict[str, ImageFont.FreeTypeFont]) -> None:
+    x_in, y_in, width_in, height_in = quadrant_geometry_in(slide)
+    x0, y0 = inch_to_px(x_in), inch_to_px(y_in)
+    width, height = inch_to_px(width_in), inch_to_px(height_in)
+    draw.rectangle((x0, y0, x0 + width, y0 + height), outline=CONNECTOR_RGB, width=2)
+    draw.line((x0 + width // 2, y0 + 12, x0 + width // 2, y0 + height - 12), fill=CONNECTOR_RGB, width=2)
+    draw.line((x0 + 12, y0 + height // 2, x0 + width - 12, y0 + height // 2), fill=CONNECTOR_RGB, width=2)
+    labels = slide.visual.axes[:2] or slide.visual.relationships[:2]
+    if labels:
+        _draw_wrapped_text(draw, labels[0], (x0 + width - 190, y0 + height + 10), 180, fonts["small"], MUTED_RGB, 1)
+    if len(labels) > 1:
+        _draw_wrapped_text(draw, labels[1], (x0 + 8, y0 - 28), 180, fonts["small"], MUTED_RGB, 1)
+
+    items = (slide.visual.items or _combined_bullets(slide))[:4]
+    positions = [
+        (x0 + FALLBACK_QUADRANT_LABEL_PADDING_PX, y0 + FALLBACK_QUADRANT_LABEL_PADDING_PX),
+        (x0 + width // 2 + FALLBACK_QUADRANT_LABEL_PADDING_PX, y0 + FALLBACK_QUADRANT_LABEL_PADDING_PX),
+        (x0 + FALLBACK_QUADRANT_LABEL_PADDING_PX, y0 + height // 2 + FALLBACK_QUADRANT_LABEL_PADDING_PX),
+        (x0 + width // 2 + FALLBACK_QUADRANT_LABEL_PADDING_PX, y0 + height // 2 + FALLBACK_QUADRANT_LABEL_PADDING_PX),
+    ]
+    item_width = width // 2 - FALLBACK_QUADRANT_LABEL_PADDING_PX * 2
+    for item, position in zip(items, positions):
+        _draw_wrapped_text(draw, item, position, item_width, fonts["caption_bold"], INK_RGB, 2)
     if has_side_notes(slide):
         _draw_side_notes(draw, slide, fonts)
 
