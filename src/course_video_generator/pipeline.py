@@ -8,7 +8,7 @@ from pathlib import Path
 from .config import Settings
 from .ingest.reader import read_course_script
 from .layout import TITLE_SLIDE_SECONDS
-from .models import RunReport
+from .models import CoursePlan, RunReport
 from .planning.mock import MockCoursePlanner
 from .planning.openai import OpenAiCoursePlanner
 from .planning.quality import evaluate_course_plan
@@ -32,6 +32,13 @@ class GenerateOptions:
     skip_tts: bool = False
     enable_plan_revision: bool | None = None
     stage: str = "all"
+
+
+@dataclass(frozen=True)
+class ResumeMediaOptions:
+    run_dir: Path
+    output_dir: Path | None = None
+    tts_provider: str | None = None
 
 
 def generate_course_video_assets(options: GenerateOptions) -> RunReport:
@@ -141,6 +148,74 @@ def generate_course_video_assets(options: GenerateOptions) -> RunReport:
     return report
 
 
+def generate_media_from_existing_assets(options: ResumeMediaOptions) -> RunReport:
+    settings = Settings.from_environment()
+    run_dir = options.run_dir
+    output_dir = options.output_dir or run_dir
+    tts_provider = options.tts_provider or settings.tts_provider
+    if tts_provider == "skipped":
+        raise ValueError("tts_provider must be mock or minimax when resuming media generation")
+
+    course_plan_path = run_dir / "course_plan.json"
+    if not course_plan_path.exists():
+        raise RuntimeError(f"Existing run folder must contain course_plan.json: {course_plan_path}")
+    course_plan = CoursePlan.from_dict(json.loads(course_plan_path.read_text(encoding="utf-8")))
+    presentation_path = _find_existing_pptx(run_dir)
+
+    audio_dir = output_dir / "audio"
+    subtitles_dir = output_dir / "subtitles"
+    slide_images_dir = output_dir / "slide_images"
+    video_dir = output_dir / "video"
+    for directory in (output_dir, audio_dir, subtitles_dir):
+        directory.mkdir(parents=True, exist_ok=True)
+
+    ensure_ffmpeg_available()
+    tts = _build_tts_provider(tts_provider, settings, audio_dir)
+    audio_assets = refresh_audio_durations([tts.generate(slide) for slide in course_plan.slides])
+    audio_paths = [asset.path for asset in audio_assets]
+
+    subtitle_path = subtitles_dir / "final.srt"
+    write_srt(
+        course_plan.slides,
+        audio_assets,
+        subtitle_path,
+        start_offset_seconds=TITLE_SLIDE_SECONDS,
+        intro_text=course_plan.course_title,
+        intro_duration_seconds=TITLE_SLIDE_SECONDS,
+    )
+    slide_image_paths = export_slide_images(presentation_path, course_plan, slide_images_dir)
+    video_path = compose_final_video(course_plan, slide_image_paths, audio_assets, video_dir, subtitle_path=subtitle_path)
+
+    report = RunReport(
+        output_dir=output_dir,
+        course_plan_path=course_plan_path,
+        presentation_path=presentation_path,
+        slide_image_paths=slide_image_paths,
+        audio_paths=audio_paths,
+        subtitle_path=subtitle_path,
+        video_path=video_path,
+        provider=f"existing+{tts_provider}",
+        llm_provider="existing",
+        tts_provider=tts_provider,
+    )
+    (output_dir / "run_report.json").write_text(
+        json.dumps(report.to_dict(), ensure_ascii=False, indent=2),
+        encoding="utf-8",
+    )
+    return report
+
+
+def _find_existing_pptx(run_dir: Path) -> Path:
+    ppt_dir = run_dir / "ppt"
+    candidates = sorted(ppt_dir.glob("*.pptx"))
+    if not candidates:
+        raise RuntimeError(f"Existing run folder must contain a PPTX under {ppt_dir}")
+    if len(candidates) > 1:
+        names = ", ".join(path.name for path in candidates)
+        raise RuntimeError(f"Expected one PPTX under {ppt_dir}, found: {names}")
+    return candidates[0]
+
+
 def _build_planner(
     provider: str,
     settings: Settings,
@@ -171,10 +246,11 @@ def _build_tts_provider(provider: str, settings: Settings, audio_dir: Path):
         return MiniMaxTtsProvider(
             output_dir=audio_dir,
             api_key=settings.minimax_api_key,
-            group_id=settings.minimax_group_id,
             voice=settings.default_voice,
             model=settings.minimax_model,
             api_base=settings.minimax_api_base,
+            uid=settings.minimax_uid,
+            group_id=settings.minimax_group_id,
             audio_format=settings.minimax_audio_format,
             sample_rate=settings.minimax_sample_rate,
             max_text_chars=settings.minimax_max_text_chars,

@@ -49,16 +49,19 @@ COURSE_VIDEO_LLM_PROVIDER=openai
 COURSE_VIDEO_TTS_PROVIDER=minimax
 COURSE_VIDEO_OUTPUT_LANGUAGE=zh-CN
 COURSE_VIDEO_ENABLE_PLAN_REVISION=true
-COURSE_VIDEO_DEFAULT_VOICE=male-qn-qingse
+COURSE_VIDEO_DEFAULT_VOICE=Chinese (Mandarin)_Reliable_Executive
 
 OPENAI_API_KEY=your_openai_key
 OPENAI_MODEL=gpt-4.1-mini
 OPENAI_TIMEOUT_SECONDS=120
 
 MINIMAX_API_KEY=your_minimax_key
-MINIMAX_GROUP_ID=your_minimax_group_id
-MINIMAX_MODEL=speech-02-hd
-MINIMAX_API_BASE=https://api.minimax.chat
+MINIMAX_UID=your_minimax_uid_optional
+MINIMAX_MODEL=speech-2.8-hd
+MINIMAX_API_BASE=https://api.minimax.io
+MINIMAX_AUDIO_FORMAT=mp3
+MINIMAX_SAMPLE_RATE=32000
+MINIMAX_MAX_TEXT_CHARS=5000
 ```
 
 ## Usage
@@ -72,8 +75,16 @@ python -m course_video_generator generate --input examples/sample-course-script.
 Run with providers from `.env`:
 
 ```powershell
-python -m course_video_generator generate --input examples/sample-course-script.md --output outputs/openai-minimax
+python -m course_video_generator generate --input examples/input.pdf --output outputs/openai-minimax
 ```
+
+Resume only the media stage from an existing run folder, without calling OpenAI or regenerating PPTX:
+
+```powershell
+python -m course_video_generator resume-media --input outputs/openai-minimax --tts-provider minimax
+```
+
+The existing folder must contain `course_plan.json` and exactly one `ppt/*.pptx`. This command writes fresh `audio/`, `subtitles/`, `slide_images/`, `video/final.mp4`, and `run_report.json`.
 
 Everything after `source.md` is generated in `COURSE_VIDEO_OUTPUT_LANGUAGE`, Chinese by default. `source.md` remains the normalized source extraction for debugging and traceability.
 
@@ -99,6 +110,8 @@ Stage options:
 - `--stage plan`: extract source and generate `course_plan.json` only.
 - `--stage slides`: generate source, plan, and PPTX without TTS.
 - `--stage all`: run the full pipeline. This is the default.
+
+For repeated TTS/video testing after a successful plan/slide run, prefer `resume-media` so OpenAI planning is not called again.
 
 Run with the provided PDF example:
 

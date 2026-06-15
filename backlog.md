@@ -107,6 +107,11 @@ This backlog tracks progress toward the take-home MVP.
 | Done | Strengthen source-grounded narration prompt | OpenAI planning now asks for richer speaker scripts grounded in source-specific examples/details, not only slide bullets. |
 | Done | Guard MiniMax per-slide TTS length | MiniMax generation is explicitly per slide and rejects overlong slide narration before making a provider call. |
 | Done | Add OpenAI narration expansion pass | OpenAI planning now performs a targeted speaker-script expansion pass when Chinese narration is too terse. |
+| Done | Update MiniMax T2A configuration | MiniMax TTS now uses the current bearer-token `/v1/t2a_v2` endpoint without requiring `group_id`; `MINIMAX_UID` is optional metadata. |
+| Done | Add media resume command | `resume-media` runs TTS, subtitles, slide image export, and MP4 composition from an existing run folder without calling OpenAI or regenerating PPTX. |
+| Done | Set Chinese MiniMax default voice | Real TTS defaults now use `Chinese (Mandarin)_Reliable_Executive` instead of the mock-only `zh-CN-course` label. |
+| Done | Make `.env` overrides explicit | Local `.env` values now refresh stale process environment values by default; tests cover override behavior. |
+| Done | Normalize MP4 segment audio | FFmpeg segment composition now forces stereo AAC and maps audio explicitly during subtitle burn-in so final MP4 audio plays consistently. |
 | Done | Share visual lane geometry for highlights | Process, metric-card, funnel, and quadrant visuals now use shared content-lane geometry so side-note slides do not overlap notes and highlight boxes align with rendered content. |
 | Done | Enforce visual/bullet highlight alignment | Comparison-table rows and metric cards must now match bullet count; legacy mismatches skip phantom highlight targets instead of drawing over empty slide areas. |
 | Done | Fix ranking highlight width | Ranking overlays now use the side-note-aware content lane instead of a fixed full-slide width. |

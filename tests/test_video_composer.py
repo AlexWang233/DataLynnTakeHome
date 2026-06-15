@@ -25,6 +25,7 @@ from course_video_generator.video.composer import (
     _highlight_draw_filters,
     _highlight_clip,
     _read_srt_entries,
+    _segment_command,
     _subtitle_font_path,
     _subtitle_clip,
     _subtitle_overlaps,
@@ -251,6 +252,27 @@ class VideoComposerTests(unittest.TestCase):
         self.assertEqual(clip.start, 1.5)
         self.assertEqual(clip.duration, 1.5)
         self.assertEqual(clip.pos(0), (10, 20))
+
+    def test_segment_command_forces_stereo_audio_for_concat_compatibility(self):
+        asset = AudioAsset(
+            slide_number=1,
+            path=Path("slide-001.mp3"),
+            duration_seconds=4.0,
+            provider="minimax",
+            voice="voice",
+        )
+
+        command = _segment_command(
+            ffmpeg="ffmpeg",
+            image_path=Path("slide-001.png"),
+            output_path=Path("segment-001.mp4"),
+            duration=4.0,
+            audio_asset=asset,
+            draw_filters=[],
+        )
+
+        self.assertIn("-ac", command)
+        self.assertEqual(command[command.index("-ac") + 1], "2")
 
     def test_title_clip_uses_fixed_silent_intro_duration(self):
         with tempfile.TemporaryDirectory() as temp_dir:

@@ -3,8 +3,15 @@ import tempfile
 import unittest
 from unittest.mock import patch
 
-from course_video_generator.config import Settings
-from course_video_generator.pipeline import GenerateOptions, _build_planner, _build_tts_provider, generate_course_video_assets
+from course_video_generator.config import DEFAULT_MINIMAX_CHINESE_VOICE, Settings
+from course_video_generator.pipeline import (
+    GenerateOptions,
+    ResumeMediaOptions,
+    _build_planner,
+    _build_tts_provider,
+    generate_course_video_assets,
+    generate_media_from_existing_assets,
+)
 from course_video_generator.planning.mock import MockCoursePlanner
 from course_video_generator.tts.mock import MockTtsProvider
 
@@ -85,12 +92,60 @@ class PipelineTests(unittest.TestCase):
             self.assertIsNone(report.subtitle_path)
             self.assertIsNone(report.video_path)
 
+    def test_resume_media_uses_existing_plan_and_pptx_without_replanning(self):
+        with tempfile.TemporaryDirectory() as temp_dir:
+            tmp_path = Path(temp_dir)
+            run_dir = tmp_path / "existing"
+            ppt_dir = run_dir / "ppt"
+            ppt_dir.mkdir(parents=True)
+            (run_dir / "course_plan.json").write_text(
+                """{
+  "course_title": "Demo",
+  "audience": "Learners",
+  "learning_objectives": ["Learn the flow"],
+  "slides": [
+    {
+      "slide_number": 1,
+      "title": "Intro",
+      "layout": "title_and_bullets",
+      "bullet_points": ["One key idea"],
+      "speaker_script": "This speaker script has enough detail for narration.",
+      "highlight_cues": []
+    }
+  ]
+}""",
+                encoding="utf-8",
+            )
+            pptx_path = ppt_dir / "demo.pptx"
+            pptx_path.write_bytes(b"pptx")
+            slide_image = run_dir / "slide_images" / "slide-001.png"
+            video_path = run_dir / "video" / "final.mp4"
+
+            with (
+                patch("course_video_generator.pipeline.ensure_ffmpeg_available"),
+                patch("course_video_generator.pipeline.export_slide_images", return_value=[slide_image]),
+                patch("course_video_generator.pipeline.compose_final_video", return_value=video_path) as compose,
+                patch("course_video_generator.pipeline.PptxSlideRenderer") as renderer,
+                patch("course_video_generator.pipeline._build_planner") as planner,
+            ):
+                report = generate_media_from_existing_assets(ResumeMediaOptions(run_dir=run_dir, tts_provider="mock"))
+
+            planner.assert_not_called()
+            renderer.assert_not_called()
+            self.assertEqual(report.course_plan_path, run_dir / "course_plan.json")
+            self.assertEqual(report.presentation_path, pptx_path)
+            self.assertTrue(report.subtitle_path.exists())
+            self.assertTrue(report.audio_paths[0].exists())
+            self.assertEqual(report.video_path, video_path)
+            self.assertEqual(compose.call_args.kwargs["subtitle_path"], report.subtitle_path)
+
     def test_provider_builders_keep_mock_path_available(self):
         settings = Settings()
 
         planner = _build_planner("mock", settings, max_slides=3)
         self.assertIsInstance(planner, MockCoursePlanner)
         self.assertEqual(planner.output_language, "zh-CN")
+        self.assertEqual(settings.default_voice, DEFAULT_MINIMAX_CHINESE_VOICE)
         with tempfile.TemporaryDirectory() as temp_dir:
             self.assertIsInstance(_build_tts_provider("mock", settings, Path(temp_dir)), MockTtsProvider)
 

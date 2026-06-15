@@ -14,20 +14,20 @@ class MiniMaxTtsProvider:
         self,
         output_dir: Path,
         api_key: str,
-        group_id: str,
         voice: str,
         model: str,
         api_base: str,
+        uid: str = "",
+        group_id: str = "",
         audio_format: str = "mp3",
         sample_rate: int = 32000,
         max_text_chars: int = 5000,
     ) -> None:
         if not api_key:
             raise ValueError("MINIMAX_API_KEY is required when COURSE_VIDEO_TTS_PROVIDER=minimax")
-        if not group_id:
-            raise ValueError("MINIMAX_GROUP_ID is required when COURSE_VIDEO_TTS_PROVIDER=minimax")
         self.output_dir = output_dir
         self.api_key = api_key
+        self.uid = uid
         self.group_id = group_id
         self.voice = voice
         self.model = model
@@ -62,7 +62,7 @@ class MiniMaxTtsProvider:
             },
         }
         response = post_json(
-            f"{self.api_base}/v1/t2a_v2?GroupId={self.group_id}",
+            f"{self.api_base}/v1/t2a_v2",
             payload,
             headers={"Authorization": f"Bearer {self.api_key}"},
         )
@@ -78,6 +78,8 @@ class MiniMaxTtsProvider:
                     "provider": "minimax",
                     "voice": self.voice,
                     "model": self.model,
+                    "uid": self.uid,
+                    "legacy_group_id": self.group_id,
                     "text_characters": len(text),
                     "max_text_characters": self.max_text_chars,
                     "duration_seconds_estimate": estimate_duration_seconds(text),

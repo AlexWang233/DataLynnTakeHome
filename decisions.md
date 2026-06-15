@@ -341,3 +341,69 @@ Consequences:
 - Ranking overlays now end before the notes rail on side-note slides.
 - Ranking highlight Y placement remains tied to ranking row geometry.
 - Regression coverage checks that side-note ranking highlights stay left of the notes rail.
+
+## 2026-06-14: Use current MiniMax T2A bearer-token endpoint
+
+Decision:
+MiniMax TTS calls use `POST https://api.minimax.io/v1/t2a_v2` with `Authorization: Bearer <MINIMAX_API_KEY>` and no required `group_id` query parameter.
+
+Reasoning:
+The current MiniMax T2A HTTP documentation shows bearer authentication against `/v1/t2a_v2` and does not require `group_id` in the request URL. New accounts may expose `MINIMAX_UID` but not a group id.
+
+Consequences:
+- `MINIMAX_API_KEY` is the only required MiniMax TTS credential.
+- `MINIMAX_UID` is optional metadata for local records.
+- `MINIMAX_GROUP_ID` is still tolerated as a legacy environment value but is not sent to the T2A endpoint.
+- `.env.example` and README no longer instruct users to provide a MiniMax group id.
+
+## 2026-06-14: Add resumable media generation
+
+Decision:
+Add a `resume-media` CLI command that loads an existing run folder's `course_plan.json` and `ppt/*.pptx`, then runs only TTS, subtitle generation, slide image export, and MP4 composition.
+
+Reasoning:
+MiniMax TTS testing should not require re-running OpenAI planning or regenerating the PPTX. Provider iteration is faster and cheaper when the expensive upstream artifacts can be reused.
+
+Consequences:
+- Existing plan/slide runs can be used as input to media-only testing.
+- The command requires one validated `course_plan.json` and exactly one PPTX under `ppt/`.
+- The run report uses `llm_provider="existing"` to make clear that planning was not executed.
+
+## 2026-06-14: Use a real Mandarin MiniMax system voice by default
+
+Decision:
+Set the default production TTS voice to `Chinese (Mandarin)_News_Anchor`.
+
+Reasoning:
+The project spec requires Chinese voiceover, and `zh-CN-course` was only a local mock label, not a MiniMax system voice id. MiniMax's system voice list includes Mandarin voices such as `Chinese (Mandarin)_Reliable_Executive`, `Chinese (Mandarin)_News_Anchor`, and `Chinese (Mandarin)_Male_Announcer`.
+
+Consequences:
+- `.env.example`, README, and default settings now use a real Mandarin MiniMax voice id.
+- The manual MiniMax API smoke test uses Chinese sample text and the same Mandarin voice.
+- Users can still override `COURSE_VIDEO_DEFAULT_VOICE` with another MiniMax voice id.
+
+## 2026-06-14: Let `.env` refresh stale process settings
+
+Decision:
+The local `.env` loader now overwrites existing process environment values by default.
+
+Reasoning:
+During provider debugging, stale shell/process values can hide edits made to `.env`, causing the application to keep using old API hosts, voices, or credentials. For this CLI workflow, the checked local `.env` should be the clearest source of current run configuration.
+
+Consequences:
+- `Settings.from_environment()` reflects the latest `.env` values on each invocation.
+- `load_dotenv(..., override=False)` is still available for callers that explicitly want process values to win.
+- Tests cover both override and no-override modes.
+
+## 2026-06-14: Normalize FFmpeg segment audio before concat
+
+Decision:
+Force every per-slide FFmpeg segment to stereo AAC and explicitly map the audio stream during final subtitle burn-in.
+
+Reasoning:
+The title intro uses generated silence while MiniMax MP3s can be mono. Concatenating mixed audio channel layouts with `-c copy` can produce MP4s that contain an audio stream but play silently or inconsistently in some players.
+
+Consequences:
+- Segment encoding now passes `-ac 2`, so title and content segments share stereo AAC parameters.
+- The final subtitle pass maps `0:v:0` and `0:a:0` explicitly.
+- The existing `outputs/openai-minimax/video/final.mp4` was recomposed from already-generated MP3s without making new MiniMax API calls.

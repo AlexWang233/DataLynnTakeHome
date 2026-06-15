@@ -4,7 +4,7 @@ import argparse
 import sys
 from pathlib import Path
 
-from .pipeline import GenerateOptions, generate_course_video_assets
+from .pipeline import GenerateOptions, ResumeMediaOptions, generate_course_video_assets, generate_media_from_existing_assets
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -63,6 +63,29 @@ def build_parser() -> argparse.ArgumentParser:
         help="Disable the LLM critique/revision pass after the initial course plan.",
     )
 
+    resume_media = subparsers.add_parser(
+        "resume-media",
+        help="Run TTS, subtitles, slide image export, and MP4 composition from an existing run folder.",
+    )
+    resume_media.add_argument(
+        "--input",
+        required=True,
+        type=Path,
+        help="Existing run directory containing course_plan.json and ppt/*.pptx.",
+    )
+    resume_media.add_argument(
+        "--output",
+        default=None,
+        type=Path,
+        help="Directory for generated media artifacts. Defaults to --input.",
+    )
+    resume_media.add_argument(
+        "--tts-provider",
+        default=None,
+        choices=["mock", "minimax"],
+        help="TTS provider. Defaults to COURSE_VIDEO_TTS_PROVIDER.",
+    )
+
     return parser
 
 
@@ -93,6 +116,24 @@ def main(argv: list[str] | None = None) -> int:
         print(f"PPTX: {report.presentation_path or 'skipped'}")
         print(f"Subtitles: {report.subtitle_path or 'skipped'}")
         print(f"Video: {report.video_path or 'skipped'}")
+        return 0
+
+    if args.command == "resume-media":
+        options = ResumeMediaOptions(
+            run_dir=args.input,
+            output_dir=args.output,
+            tts_provider=args.tts_provider,
+        )
+        try:
+            report = generate_media_from_existing_assets(options)
+        except Exception as error:
+            print(f"Error: {error}", file=sys.stderr)
+            return 1
+        print(f"Generated media assets in: {report.output_dir}")
+        print(f"Course plan: {report.course_plan_path}")
+        print(f"PPTX: {report.presentation_path}")
+        print(f"Subtitles: {report.subtitle_path}")
+        print(f"Video: {report.video_path}")
         return 0
 
     parser.print_help()
